@@ -1,0 +1,445 @@
+<div id="retirement-machine" class="machine-root">
+  <style>
+    #retirement-machine { --machine-accent: var(--viz-series-1); --machine-leak: var(--viz-series-2); --machine-good: var(--green); --machine-warn: var(--yellow); --flow-duration:1.6s; font-family: inherit; color: var(--foreground); background: var(--background); max-width: 100%; }
+    #retirement-machine * { box-sizing: border-box; }
+    #retirement-machine h1, #retirement-machine h2, #retirement-machine p { margin: 0; }
+    #retirement-machine .machine-header { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom:18px; }
+    #retirement-machine h1 { font-size: 1.45rem; font-weight:500; letter-spacing:-.02em; }
+    #retirement-machine .machine-kicker { color:var(--muted-foreground); font-size:.78rem; margin-top:4px; }
+    #retirement-machine .status { display:inline-flex; align-items:center; gap:7px; color:var(--muted-foreground); font-size:.78rem; white-space:nowrap; }
+    #retirement-machine .status-dot { width:8px; height:8px; border-radius:50%; background:var(--machine-good); }
+    #retirement-machine .status-dot.danger { background:var(--destructive); }
+    #retirement-machine .machine-grid { display:grid; grid-template-columns:minmax(235px,.68fr) minmax(480px,1.82fr) minmax(220px,.74fr); gap:24px; align-items:start; }
+    #retirement-machine [hidden] { display:none !important; }
+    #retirement-machine .machine-section { min-width:0; }
+    #retirement-machine .section-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; font-size:.85rem; font-weight:500; }
+    #retirement-machine .section-note { color:var(--muted-foreground); font-size:.74rem; font-weight:400; }
+    #retirement-machine .controls { display:grid; gap:9px; }
+    #retirement-machine .control { display:grid; gap:5px; }
+    #retirement-machine .control-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.78rem; }
+    #retirement-machine .control-head span:first-child { color:var(--muted-foreground); }
+    #retirement-machine .value { font-variant-numeric:tabular-nums; }
+    #retirement-machine .direct-input { width:6.5rem; min-width:0; text-align:right; font-variant-numeric:tabular-nums; }
+    #retirement-machine .optional-toggle { accent-color:var(--machine-accent); margin-right:4px; vertical-align:-1px; }
+    #retirement-machine .control.flow-off { opacity:.62; }
+    #retirement-machine .form-range { width:100%; height:27px; appearance:none; -webkit-appearance:none; background:color-mix(in srgb, var(--muted), var(--background) 18%); border:1px solid var(--border); border-radius:999px; box-shadow:inset 0 2px 4px color-mix(in srgb, var(--foreground), transparent 86%), 0 1px 0 color-mix(in srgb, var(--card), var(--foreground) 16%); }
+    #retirement-machine .form-range::-webkit-slider-runnable-track { height:9px; border-radius:999px; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--border), var(--card) 15%) 0 2px, color-mix(in srgb, var(--muted), var(--card) 35%) 2px 4px); box-shadow:inset 0 1px 2px color-mix(in srgb, var(--foreground), transparent 86%); }
+    #retirement-machine .form-range::-moz-range-track { height:9px; border-radius:999px; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--border), var(--card) 15%) 0 2px, color-mix(in srgb, var(--muted), var(--card) 35%) 2px 4px); box-shadow:inset 0 1px 2px color-mix(in srgb, var(--foreground), transparent 86%); }
+    #retirement-machine .form-range::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:27px; height:27px; margin-top:-9px; border:2px solid var(--border); border-radius:50%; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--machine-accent), var(--card) 35%) 0 2px, color-mix(in srgb, var(--machine-accent), var(--foreground) 28%) 2px 4px); box-shadow:inset 0 2px 2px color-mix(in srgb, var(--card), transparent 35%), 0 2px 3px color-mix(in srgb, var(--foreground), transparent 72%); }
+    #retirement-machine .form-range::-moz-range-thumb { width:27px; height:27px; border:2px solid var(--border); border-radius:50%; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--machine-accent), var(--card) 35%) 0 2px, color-mix(in srgb, var(--machine-accent), var(--foreground) 28%) 2px 4px); box-shadow:inset 0 2px 2px color-mix(in srgb, var(--card), transparent 35%), 0 2px 3px color-mix(in srgb, var(--foreground), transparent 72%); }
+    #retirement-machine .valve-range { --valve-color:var(--machine-accent); width:42px; height:20px; margin:0; }
+    #retirement-machine .valve-range::-webkit-slider-runnable-track { height:7px; }
+    #retirement-machine .valve-range::-moz-range-track { height:7px; }
+    #retirement-machine .valve-range::-webkit-slider-thumb { width:18px; height:18px; margin-top:-5px; }
+    #retirement-machine .valve-range::-moz-range-thumb { width:18px; height:18px; }
+    #retirement-machine .valve-range::-webkit-slider-thumb { background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--valve-color), var(--card) 28%) 0 2px, color-mix(in srgb, var(--valve-color), var(--foreground) 24%) 2px 4px); border-color:var(--valve-color); box-shadow:inset 0 2px 2px color-mix(in srgb, var(--card), transparent 35%), 0 0 0 2px var(--background), 0 2px 3px color-mix(in srgb, var(--foreground), transparent 72%); }
+    #retirement-machine .valve-range::-moz-range-thumb { background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--valve-color), var(--card) 28%) 0 2px, color-mix(in srgb, var(--valve-color), var(--foreground) 24%) 2px 4px); border-color:var(--valve-color); box-shadow:inset 0 2px 2px color-mix(in srgb, var(--card), transparent 35%), 0 0 0 2px var(--background), 0 2px 3px color-mix(in srgb, var(--foreground), transparent 72%); }
+    #retirement-machine .valve-housing { --valve-color:var(--viz-series-2); }
+    #retirement-machine .valve-food { --valve-color:var(--viz-series-3); }
+    #retirement-machine .valve-transport { --valve-color:var(--viz-series-4); }
+    #retirement-machine .valve-fun { --valve-color:var(--viz-series-5); }
+    #retirement-machine .valve-health { --valve-color:var(--viz-series-6); }
+    #retirement-machine .valve-other { --valve-color:var(--viz-series-1); }
+    #retirement-machine .leak-list { display:grid; gap:7px; margin-top:13px; }
+    #retirement-machine .leak-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid color-mix(in srgb, var(--border), transparent 32%); font-size:.76rem; }
+    #retirement-machine .leak-row:last-child { border-bottom:0; }
+    #retirement-machine .leak-row label { display:flex; align-items:center; gap:7px; color:var(--muted-foreground); }
+    #retirement-machine .leak-row input { accent-color:var(--machine-leak); }
+    #retirement-machine .leak-amount { color:var(--machine-leak); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #retirement-machine .leak-amount-input { width:6rem; color:var(--machine-leak); }
+    #retirement-machine .metric-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:13px; }
+    #retirement-machine .metric-label { display:block; color:var(--muted-foreground); font-size:.7rem; margin-bottom:4px; }
+    #retirement-machine .metric-value { font-size:1.12rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #retirement-machine .metric-value.good { color:var(--machine-good); }
+    #retirement-machine .metric-value.bad { color:var(--destructive); }
+    #retirement-machine .machine-figure { border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:12px 0 7px; }
+    #retirement-machine .machine-figure svg { width:100%; height:auto; display:block; overflow:visible; }
+    #retirement-machine .machine-canvas { width:100%; height:560px; display:none; background:var(--background); border:1px solid var(--border); border-radius:10px; touch-action:none; }
+    #retirement-machine.babylon-ready .machine-figure svg { display:none; }
+    #retirement-machine.babylon-ready .machine-canvas { display:block; }
+    #retirement-machine .machine-figure text { fill:var(--foreground); font-family:inherit; font-size:11px; font-weight:500; stroke:var(--background); stroke-width:1.6px; paint-order:stroke; stroke-linejoin:round; }
+    #retirement-machine .machine-figure .muted { fill:var(--foreground); }
+    #retirement-machine .machine-figure .gridline { stroke:var(--border); stroke-width:1; opacity:.65; }
+    #retirement-machine .machine-figure .deck { fill:color-mix(in srgb, var(--muted), var(--background) 18%); stroke:var(--border); stroke-width:1.2; }
+    #retirement-machine .machine-figure .metal { fill:url(#metal-fill); stroke:var(--border); stroke-width:1.2; }
+    #retirement-machine .machine-figure .pipe { fill:none; stroke:url(#metal-fill); stroke-width:19; stroke-linecap:round; stroke-linejoin:round; opacity:.92; }
+    #retirement-machine .machine-figure .flow { fill:none; stroke:url(#water-fill); stroke-width:8; stroke-linecap:round; stroke-linejoin:round; opacity:.9; }
+    #retirement-machine .machine-figure .return-pipe { stroke-width:14; opacity:.78; }
+    #retirement-machine .machine-figure .return-flow { stroke:var(--viz-series-1); stroke-width:6; opacity:.82; }
+    #retirement-machine .machine-figure .leak-return-pipe { stroke-width:13; opacity:.78; }
+    #retirement-machine .machine-figure .leak-return-flow { stroke:var(--machine-leak); stroke-width:6; opacity:.88; }
+    #retirement-machine .machine-figure .category-pipe { stroke-width:15; opacity:.42; }
+    #retirement-machine .machine-figure .category-flow { stroke-width:6; opacity:.82; }
+    #retirement-machine .machine-figure .pipe-housing, #retirement-machine .machine-figure .flow-housing { stroke:var(--viz-series-2); } #retirement-machine .machine-figure .valve-housing { fill:var(--viz-series-2); }
+    #retirement-machine .machine-figure .pipe-food, #retirement-machine .machine-figure .flow-food { stroke:var(--viz-series-3); } #retirement-machine .machine-figure .valve-food { fill:var(--viz-series-3); }
+    #retirement-machine .machine-figure .pipe-transport, #retirement-machine .machine-figure .flow-transport { stroke:var(--viz-series-4); } #retirement-machine .machine-figure .valve-transport { fill:var(--viz-series-4); }
+    #retirement-machine .machine-figure .pipe-fun, #retirement-machine .machine-figure .flow-fun { stroke:var(--viz-series-5); } #retirement-machine .machine-figure .valve-fun { fill:var(--viz-series-5); }
+    #retirement-machine .machine-figure .pipe-health, #retirement-machine .machine-figure .flow-health { stroke:var(--viz-series-6); } #retirement-machine .machine-figure .valve-health { fill:var(--viz-series-6); }
+    #retirement-machine .machine-figure .pipe-other, #retirement-machine .machine-figure .flow-other { stroke:var(--viz-series-1); } #retirement-machine .machine-figure .valve-other { fill:var(--viz-series-1); }
+    #retirement-machine .machine-figure .bucket-body { fill:url(#bucket-fill); stroke:var(--border); stroke-width:1.2; }
+    #retirement-machine .machine-figure .bucket-rim { fill:color-mix(in srgb, var(--card), var(--foreground) 12%); stroke:var(--border); stroke-width:1.2; }
+    #retirement-machine .machine-figure .water { fill:url(#water-fill); stroke:color-mix(in srgb, var(--machine-accent), var(--foreground) 22%); stroke-width:1; }
+    #retirement-machine .machine-figure .water-highlight { fill:none; stroke:var(--card); stroke-width:2; stroke-linecap:round; opacity:.34; }
+    #retirement-machine .machine-figure .water-label { fill:var(--card-foreground); stroke:var(--background); stroke-width:3px; paint-order:stroke; stroke-linejoin:round; font-weight:500; }
+    #retirement-machine .machine-figure .water-value { fill:var(--card-foreground); stroke:var(--background); stroke-width:2.4px; paint-order:stroke; stroke-linejoin:round; }
+    #retirement-machine .machine-figure .leak { fill:none; stroke:url(#leak-fill); stroke-width:7; stroke-linecap:round; stroke-linejoin:round; }
+    #retirement-machine .machine-figure .leak-manifold { fill:none; stroke:var(--machine-leak); stroke-width:6; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:5 7; opacity:.9; animation:water-travel var(--flow-duration) linear infinite; }
+    #retirement-machine .machine-figure .junction { fill:var(--machine-leak); stroke:var(--background); stroke-width:2; }
+    #retirement-machine .machine-figure .control-junction { fill:var(--machine-accent); stroke:var(--background); stroke-width:2; }
+    #retirement-machine .machine-figure .leak-drop { fill:url(#leak-fill); stroke:var(--machine-leak); stroke-width:1; }
+    #retirement-machine .machine-figure .leak-label { fill:var(--foreground); stroke:var(--background); stroke-width:2.4px; paint-order:stroke; stroke-linejoin:round; }
+    #retirement-machine .machine-figure .handle { fill:none; stroke:var(--border); stroke-width:4; opacity:.85; }
+    #retirement-machine .machine-figure .physical-part { filter:drop-shadow(0 4px 3px color-mix(in srgb, var(--foreground), transparent 82%)); }
+    #retirement-machine .machine-figure .balance-line { fill:none; stroke:var(--machine-accent); stroke-width:2.5; }
+    #retirement-machine .machine-figure .balance-area { fill:var(--machine-accent); opacity:.09; }
+    #retirement-machine .machine-figure .flow { stroke-dasharray:12 13; animation:water-travel var(--flow-duration) linear infinite; }
+    #retirement-machine .machine-figure .flow.fast { animation-duration:calc(var(--flow-duration) * .72); }
+    #retirement-machine .machine-figure .return-flow { animation-duration:calc(var(--flow-duration) * 1.15); }
+    @keyframes water-travel { from { stroke-dashoffset:0; } to { stroke-dashoffset:-50; } }
+    @media (prefers-reduced-motion: reduce) { #retirement-machine .machine-figure .flow { animation:none; } }
+    #retirement-machine .budget { margin-top:12px; }
+    #retirement-machine .budget-row { display:grid; grid-template-columns:88px 1fr 72px; align-items:center; gap:8px; margin:7px 0; font-size:.74rem; }
+    #retirement-machine .budget-row .track { height:7px; background:color-mix(in srgb, var(--muted), var(--background) 25%); overflow:hidden; border-radius:99px; }
+    #retirement-machine .budget-row .bar { height:100%; background:var(--viz-series-3); border-radius:99px; }
+    #retirement-machine .budget-row .amt { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted-foreground); }
+    #retirement-machine .retire-copy { margin-top:12px; color:var(--muted-foreground); font-size:.75rem; line-height:1.4; }
+    #retirement-machine .retire-copy strong { color:var(--foreground); font-weight:500; }
+    #retirement-machine .safety-warning { margin-top:8px; color:var(--destructive); font-size:.75rem; line-height:1.4; }
+    #retirement-machine .safety-note { margin-top:12px; padding:10px 12px; border-left:3px solid var(--yellow); color:var(--muted-foreground); font-size:.72rem; line-height:1.45; }
+    #retirement-machine .safety-note strong { color:var(--foreground); font-weight:500; }
+    #retirement-machine .safety-note a { color:var(--primary); }
+    #retirement-machine .start-panel { margin:0 0 16px; }
+    #retirement-machine .start-panel h2 { margin:0; font-size:1.05rem; font-weight:500; }
+    #retirement-machine .start-intro { margin-top:5px; color:var(--muted-foreground); font-size:.78rem; line-height:1.4; }
+    #retirement-machine .start-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:end; margin-top:14px; }
+    #retirement-machine .start-form .control { display:grid; gap:5px; }
+    #retirement-machine .start-form .control > span { color:var(--muted-foreground); font-size:.78rem; }
+    #retirement-machine .start-form .direct-input { width:100%; text-align:left; }
+    #retirement-machine .start-form .btn { align-self:end; }
+    #retirement-machine .start-error { grid-column:1 / -1; color:var(--destructive); font-size:.75rem; }
+    #retirement-machine .debug-panel > summary { cursor:pointer; color:var(--muted-foreground); font-size:.8rem; font-weight:500; padding:7px 0; }
+    #retirement-machine .debug-panel[open] > summary { color:var(--foreground); margin-bottom:10px; }
+    #retirement-machine .timeline-panel { margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:10px; background:color-mix(in srgb, var(--card), var(--background) 28%); }
+    #retirement-machine .timeline-panel .section-title { margin-bottom:7px; }
+    #retirement-machine .timeline-range { margin-top:2px; }
+    #retirement-machine .timeline-scale { display:flex; justify-content:space-between; gap:10px; color:var(--muted-foreground); font-size:.7rem; font-variant-numeric:tabular-nums; }
+    #retirement-machine .timeline-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:11px; }
+    #retirement-machine .timeline-stat { min-width:0; padding:8px; border:1px solid color-mix(in srgb, var(--border), transparent 25%); border-radius:7px; background:color-mix(in srgb, var(--background), var(--card) 35%); }
+    #retirement-machine .timeline-stat-label, #retirement-machine .timeline-stat-note { display:block; color:var(--muted-foreground); font-size:.66rem; }
+    #retirement-machine .timeline-stat-value { display:block; margin-top:3px; font-size:.9rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #retirement-machine .timeline-final { margin-top:10px; padding-top:9px; border-top:1px solid color-mix(in srgb, var(--border), transparent 25%); color:var(--muted-foreground); font-size:.72rem; line-height:1.4; }
+    #retirement-machine .machine-footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:12px; color:var(--muted-foreground); font-size:.72rem; }
+    #retirement-machine .machine-footer button { font-size:.72rem; }
+    #retirement-machine .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media (max-width: 820px) { #retirement-machine .machine-grid { grid-template-columns:1fr 1fr; } #retirement-machine .machine-section.center { grid-column:1 / -1; grid-row:1; } }
+    @media (max-width: 560px) { #retirement-machine .machine-header { display:block; } #retirement-machine .status { margin-top:8px; } #retirement-machine .machine-grid { display:block; } #retirement-machine .machine-section { margin-top:18px; } #retirement-machine .machine-section.center { margin-top:0; } #retirement-machine .metric-grid { grid-template-columns:1fr 1fr; } #retirement-machine .metric-grid .card:last-child { grid-column:1 / -1; } #retirement-machine .timeline-stats { grid-template-columns:1fr 1fr; } }
+  </style>
+
+  <div class="machine-header">
+    <div>
+      <h1>Money Machine Now</h1>
+      <p class="machine-kicker">Tune the valves. Watch today’s cash become tomorrow’s retirement.</p>
+    </div>
+    <div class="status" aria-live="polite"><span id="status-dot" class="status-dot"></span><span id="status-text">Machine running</span></div>
+  </div>
+
+  <section id="start-panel" class="card start-panel" aria-labelledby="start-title">
+    <h2 id="start-title">Start your money simulation</h2>
+    <p class="start-intro">Answer two questions first. The machine will use your answers to build the starting scenario.</p>
+    <form id="start-form" class="start-form" onsubmit="return window.startMoneyMachine(event)">
+      <label class="control"><span>What is your gross monthly income?</span><input id="start-income" class="form-control direct-input" type="number" min="0" step="1" value="6200" required></label>
+      <label class="control"><span>What retirement savings goal should the machine aim for?</span><input id="start-goal" class="form-control direct-input" type="number" min="0" step="1000" value="500000" required></label>
+      <button id="start-simulation" class="btn btn-primary" type="button" onclick="return window.startMoneyMachine(event)">Start simulation</button>
+      <div id="start-error" class="start-error" role="alert" hidden></div>
+    </form>
+  </section>
+
+  <div id="machine-grid" class="machine-grid" hidden>
+    <section class="machine-section" aria-label="Inputs and spending levers">
+      <details id="debug-panel" class="debug-panel">
+        <summary>Debug controls</summary>
+        <div class="section-title">Inputs <span class="section-note">per month</span></div>
+        <div class="controls">
+          <label class="control"><span class="control-head"><span>Gross monthly income</span><input id="income-number" class="form-control direct-input" type="number" min="0" step="1" value="6200" aria-label="Gross monthly income exact value"></span></label>
+          <label class="control"><span class="control-head"><span>Current age</span><input id="age-number" class="form-control direct-input" type="number" min="0" max="100" step="1" value="32" aria-label="Current age exact value"></span></label>
+          <label class="control"><span class="control-head"><span>Retire at</span><input id="retire-number" class="form-control direct-input" type="number" min="0" max="100" step="1" value="65" aria-label="Retirement age exact value"></span></label>
+          <label class="control"><span class="control-head"><span>Retirement goal</span><input id="goal-number" class="form-control direct-input" type="number" min="1" step="1000" value="500000" aria-label="Retirement savings goal exact value"></span></label>
+          <label class="control"><span class="control-head"><span>Tax rate <span class="section-note">estimate</span></span><span class="value"><input id="tax-number" class="form-control direct-input" type="number" min="0" max="60" step="0.1" value="20" aria-label="Estimated tax rate exact value">%</span></span><input id="tax" class="form-range" type="range" min="0" max="60" step="0.1" value="20" aria-label="Estimated tax rate"></label>
+        </div>
+        <div class="section-title" style="margin-top:17px">Spending levers <span class="section-note">monthly</span></div>
+        <div id="spend-controls" class="controls"></div>
+        <div class="section-title" style="margin-top:17px">Sudden leaks <span class="section-note">annualized</span></div>
+        <div class="leak-list">
+          <label class="leak-row"><span><input id="insurance" type="checkbox" checked> Insurance</span><input id="insurance-amount" class="form-control direct-input leak-amount-input" type="number" min="0" step="50" value="1200" aria-label="Annual insurance leak amount"></label>
+          <label class="leak-row"><span><input id="investments" type="checkbox" checked> Investment dip</span><input id="investments-amount" class="form-control direct-input leak-amount-input" type="number" min="0" step="50" value="2400" aria-label="Annual investment dip amount"></label>
+          <label class="leak-row"><span><input id="purchase" type="checkbox" checked> Big purchase</span><input id="purchase-amount" class="form-control direct-input leak-amount-input" type="number" min="0" step="50" value="3000" aria-label="Annual big purchase amount"></label>
+        </div>
+      </details>
+    </section>
+
+    <section class="machine-section center" aria-label="Cash flow simulation">
+      <div class="metric-grid">
+        <div class="card"><span class="metric-label">Monthly savings</span><span id="savings-value" class="metric-value good"></span></div>
+        <div class="card"><span class="metric-label">Disposable income</span><span id="disposable-value" class="metric-value"></span></div>
+        <div class="card"><span class="metric-label">Retirement pot</span><span id="retirement-value" class="metric-value good"></span></div>
+      </div>
+      <div class="machine-figure">
+        <canvas id="machine-canvas" class="machine-canvas" aria-label="Three-dimensional Phillips-style cash-flow machine"></canvas>
+        <svg id="machine-svg" viewBox="0 0 900 820" role="img" aria-labelledby="machine-title machine-desc">
+          <title id="machine-title">Cash flow machine</title>
+          <desc id="machine-desc">A Phillips Machine inspired hydraulic layout: a high income reservoir feeds a central spending tank, branches through category tanks and leak valves, and collects in a lower retirement reserve. The lower line shows projected cash balance until retirement.</desc>
+          <defs>
+            <linearGradient id="metal-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--card-foreground);stop-opacity:.45"></stop><stop offset=".45" style="stop-color:var(--card);stop-opacity:.9"></stop><stop offset="1" style="stop-color:var(--border);stop-opacity:1"></stop></linearGradient>
+            <linearGradient id="bucket-fill" x1="0" x2="1" y1="0" y2="1"><stop offset="0" style="stop-color:var(--card);stop-opacity:.96"></stop><stop offset=".55" style="stop-color:var(--muted);stop-opacity:.9"></stop><stop offset="1" style="stop-color:var(--border);stop-opacity:.9"></stop></linearGradient>
+            <linearGradient id="water-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--machine-accent);stop-opacity:.56"></stop><stop offset=".45" style="stop-color:var(--viz-series-1);stop-opacity:.9"></stop><stop offset="1" style="stop-color:var(--machine-accent);stop-opacity:.66"></stop></linearGradient>
+            <linearGradient id="leak-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--machine-leak);stop-opacity:.92"></stop><stop offset="1" style="stop-color:var(--destructive);stop-opacity:.82"></stop></linearGradient>
+          </defs>
+          <g transform="translate(24 14) scale(1.38 1.25)">
+          <rect x="10" y="10" width="620" height="500" rx="18" class="deck"></rect>
+          <text x="28" y="31" class="muted">PHILLIPS-STYLE HYDRAULIC CASH-FLOW BOARD</text>
+          <g class="physical-part">
+          <path d="M45 66 V154 Q80 169 115 154 V66 Z" class="bucket-body"></path><ellipse cx="80" cy="66" rx="35" ry="10" class="bucket-rim"></ellipse><path id="water-income" d="M48 69 Q80 57 112 69 V148 Q80 162 48 148 Z" class="water"></path><path d="M58 74 Q80 65 102 74" class="water-highlight"></path><path d="M40 66 Q36 43 57 33 Q80 22 103 33 Q124 43 120 66" class="handle"></path><text x="80" y="105" text-anchor="middle" class="water-label">after-tax income</text><text id="svg-income" x="80" y="123" text-anchor="middle" class="water-value"></text>
+          </g>
+          <path id="pipe-main" d="M115 112 H190 V157 H225" class="pipe"></path><path id="flow-main" d="M115 112 H190 V157 H225" class="flow fast"></path>
+          <text x="160" y="84" text-anchor="middle" class="muted">income valve</text><foreignObject x="130" y="90" width="62" height="28"><input xmlns="http://www.w3.org/1999/xhtml" id="income" class="form-range valve-range" type="range" min="1800" max="16000" step="100" value="6200" aria-label="Monthly income valve"></foreignObject>
+          <g class="physical-part">
+            <path d="M225 137 H390 V224 Q307 246 225 224 Z" class="bucket-body"></path><ellipse cx="307" cy="137" rx="82" ry="12" class="bucket-rim"></ellipse><path id="water-spend" d="M230 140 Q307 125 385 140 V218 Q307 237 230 218 Z" class="water"></path><path d="M250 148 Q307 135 364 148" class="water-highlight"></path><text x="307" y="176" text-anchor="middle" class="water-label">spendable cash</text><text id="svg-spend" x="307" y="197" text-anchor="middle" class="water-value"></text>
+          </g>
+          <path d="M390 180 H520 M485 180 V105" class="pipe"></path><path id="flow-save" d="M390 180 H520 M485 180 V105" class="flow fast"></path><path d="M350 210 H390 V180 H520" class="leak-manifold"></path><circle cx="390" cy="180" r="6" class="junction"></circle><circle cx="410" cy="180" r="6" class="junction"></circle><circle cx="455" cy="180" r="6" class="junction"></circle><circle cx="500" cy="180" r="6" class="junction"></circle>
+          <text x="220" y="220" class="muted">six branches from spending pool</text>
+          <path d="M230 224 V242 H90 V400" class="pipe category-pipe pipe-housing"></path><path id="flow-housing" d="M230 224 V242 H90 V400" class="flow category-flow flow-housing"></path>
+          <path d="M260 224 V266 H140 V400" class="pipe category-pipe pipe-food"></path><path id="flow-food" d="M260 224 V266 H140 V400" class="flow category-flow flow-food"></path>
+          <path d="M290 224 V290 H190 V400" class="pipe category-pipe pipe-transport"></path><path id="flow-transport" d="M290 224 V290 H190 V400" class="flow category-flow flow-transport"></path>
+          <path d="M320 224 V314 H240 V400" class="pipe category-pipe pipe-fun"></path><path id="flow-fun" d="M320 224 V314 H240 V400" class="flow category-flow flow-fun"></path>
+          <path d="M350 224 V338 H290 V400" class="pipe category-pipe pipe-health"></path><path id="flow-health" d="M350 224 V338 H290 V400" class="flow category-flow flow-health"></path>
+          <path d="M380 224 V362 H340 V400" class="pipe category-pipe pipe-other"></path><path id="flow-other" d="M380 224 V362 H340 V400" class="flow category-flow flow-other"></path>
+          <circle cx="90" cy="242" r="6" class="bucket-rim"></circle><circle cx="140" cy="266" r="6" class="bucket-rim"></circle><circle cx="190" cy="290" r="6" class="bucket-rim"></circle><circle cx="240" cy="314" r="6" class="bucket-rim"></circle><circle cx="290" cy="338" r="6" class="bucket-rim"></circle><circle cx="340" cy="362" r="6" class="bucket-rim"></circle>
+          <text x="115" y="232" text-anchor="middle" class="muted valve-housing">home</text><foreignObject x="90" y="234" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="housing" class="form-range valve-range valve-housing" type="range" min="0" max="5000" step="50" value="1900" aria-label="Housing spending valve"></foreignObject>
+          <text x="165" y="256" text-anchor="middle" class="muted valve-food">food</text><foreignObject x="140" y="258" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="food" class="form-range valve-range valve-food" type="range" min="0" max="2500" step="25" value="650" aria-label="Food spending valve"></foreignObject>
+          <text x="215" y="280" text-anchor="middle" class="muted valve-transport">move</text><foreignObject x="190" y="282" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="transport" class="form-range valve-range valve-transport" type="range" min="0" max="1800" step="20" value="420" aria-label="Transport spending valve"></foreignObject>
+          <text x="265" y="304" text-anchor="middle" class="muted valve-fun">fun</text><foreignObject x="240" y="306" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="fun" class="form-range valve-range valve-fun" type="range" min="0" max="2000" step="20" value="360" aria-label="Fun spending valve"></foreignObject>
+          <text x="315" y="328" text-anchor="middle" class="muted valve-health">health</text><foreignObject x="290" y="330" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="health" class="form-range valve-range valve-health" type="range" min="0" max="1600" step="20" value="240" aria-label="Health spending valve"></foreignObject>
+          <text x="365" y="352" text-anchor="middle" class="muted valve-other">other</text><foreignObject x="340" y="354" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="other" class="form-range valve-range valve-other" type="range" min="0" max="2000" step="20" value="280" aria-label="Other spending valve"></foreignObject>
+          <path id="leak-insurance" d="M410 180 V286" class="leak"></path><path id="leak-investments" d="M455 180 V286" class="leak"></path><path id="leak-purchase" d="M500 180 V286" class="leak"></path><path d="M410 286 V320 M455 286 V320 M500 286 V320" class="leak"></path><circle cx="410" cy="286" r="6" class="leak-drop"></circle><circle cx="455" cy="286" r="6" class="leak-drop"></circle><circle cx="500" cy="286" r="6" class="leak-drop"></circle>
+          <text x="410" y="305" text-anchor="middle" class="leak-label">insure</text><text x="455" y="305" text-anchor="middle" class="leak-label">dip</text><text x="500" y="305" text-anchor="middle" class="leak-label">buy</text>
+          <path d="M390 319 Q455 332 520 319 L516 339 Q455 354 394 339 Z" class="metal"></path><text x="455" y="333" text-anchor="middle" class="muted">sudden leaks</text><text x="535" y="338" text-anchor="middle" class="muted">annual load</text><text id="svg-leaks" x="535" y="356" text-anchor="middle" class="muted"></text>
+          <path d="M390 339 V180" class="pipe leak-return-pipe"></path><path d="M390 339 V180" class="flow leak-return-flow"></path><circle cx="390" cy="339" r="6" class="junction"></circle>
+          <path d="M520 340 H610 V190 H560 V178" class="pipe leak-return-pipe"></path><path d="M520 340 H610 V190 H560 V178" class="flow leak-return-flow"></path><circle cx="520" cy="340" r="6" class="junction"></circle><text x="604" y="207" text-anchor="end" class="muted">leaks feed savings</text>
+          <g class="physical-part">
+            <path d="M450 70 V178 Q515 194 580 178 V70 Z" class="bucket-body"></path><ellipse cx="515" cy="70" rx="65" ry="11" class="bucket-rim"></ellipse><path id="water-savings" d="M455 82 Q515 68 575 82 V169 Q515 185 455 169 Z" class="water"></path><path d="M474 88 Q515 78 556 88" class="water-highlight"></path><path d="M445 70 Q440 45 462 34 Q515 8 568 34 Q590 45 585 70" class="handle"></path><text x="515" y="115" text-anchor="middle" class="water-label">savings</text><text id="svg-save" x="515" y="135" text-anchor="middle" class="water-value"></text><text x="515" y="206" text-anchor="middle" class="muted">saved water falls</text>
+          </g>
+          <path d="M515 194 V330 H555 V365" class="pipe"></path><path d="M515 194 V330 H555 V365" class="flow"></path><path d="M515 254 H610 M515 294 H610" class="pipe"></path><path d="M515 254 H610 M515 294 H610" class="flow"></path><circle cx="515" cy="254" r="6" class="control-junction"></circle><circle cx="515" cy="294" r="6" class="control-junction"></circle>
+          <g class="physical-part">
+            <path d="M435 365 H595 V455 Q515 474 435 455 Z" class="bucket-body"></path><ellipse cx="515" cy="365" rx="80" ry="12" class="bucket-rim"></ellipse><path id="water-retirement" d="M440 369 Q515 353 590 369 V448 Q515 464 440 448 Z" class="water"></path><path d="M465 377 Q515 365 565 377" class="water-highlight"></path><text x="515" y="407" text-anchor="middle" class="water-label">retirement reserve</text><text x="515" y="428" text-anchor="middle" class="water-value">compounds here</text><text x="625" y="258" text-anchor="end" class="muted">age</text><foreignObject x="520" y="242" width="62" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="age" class="form-range valve-range" type="range" min="20" max="60" step="1" value="32" aria-label="Current age valve"></foreignObject><text x="625" y="298" text-anchor="end" class="muted">retire</text><foreignObject x="520" y="282" width="62" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="retire" class="form-range valve-range" type="range" min="50" max="75" step="1" value="65" aria-label="Retirement age valve"></foreignObject>
+          </g>
+          <path d="M555 365 V392" class="pipe"></path><path d="M555 365 V392" class="flow"></path><path d="M515 455 V438" class="pipe return-pipe"></path><path d="M515 455 V438" class="flow return-flow"></path>
+          <path d="M80 154 V170 H28 V480 H515 V455" class="pipe return-pipe"></path><path id="return-flow" d="M80 154 V170 H28 V480 H515 V455" class="flow return-flow"></path><text x="278" y="500" text-anchor="middle" class="muted">income to retirement feed</text>
+          <g class="physical-part">
+            <path d="M70 400 H160 V453 Q115 465 70 453 Z" class="bucket-body"></path><ellipse cx="115" cy="400" rx="45" ry="8" class="bucket-rim"></ellipse><path id="water-needs" d="M74 404 Q115 395 156 404 V447 Q115 457 74 447 Z" class="water"></path><text x="115" y="427" text-anchor="middle" class="water-label">needs</text>
+            <path d="M170 400 H260 V453 Q215 465 170 453 Z" class="bucket-body"></path><ellipse cx="215" cy="400" rx="45" ry="8" class="bucket-rim"></ellipse><path id="water-wants" d="M174 404 Q215 395 256 404 V447 Q215 457 174 447 Z" class="water"></path><text x="215" y="427" text-anchor="middle" class="water-label">wants</text>
+            <path d="M270 400 H360 V453 Q315 465 270 453 Z" class="bucket-body"></path><ellipse cx="315" cy="400" rx="45" ry="8" class="bucket-rim"></ellipse><path id="water-buffer" d="M274 404 Q315 395 356 404 V447 Q315 457 274 447 Z" class="water"></path><text x="315" y="427" text-anchor="middle" class="water-label">buffer</text>
+          </g>
+          <path id="balance-area" class="balance-area"></path><path id="balance-line" class="balance-line"></path>
+          <text x="32" y="525" class="muted">RESERVE TRAJECTORY</text><text x="32" y="620" class="muted">cash balance</text><text id="svg-balance" x="608" y="620" text-anchor="end" class="muted"></text>
+          <line x1="32" x2="608" y1="595" y2="595" class="gridline"></line>
+          <line id="zero-line" x1="32" x2="608" y1="595" y2="595" stroke="var(--destructive)" stroke-width="1" stroke-dasharray="3 4" opacity=".5"></line>
+          </g>
+        </svg>
+      </div>
+      <p id="machine-message" class="retire-copy" aria-live="polite"></p>
+      <section id="timeline-panel" class="timeline-panel" aria-label="Retirement timeline">
+        <div class="section-title"><span>Retirement timeline</span><span id="timeline-position" class="section-note">Age 32 · year 0</span></div>
+        <input id="timeline" class="form-range timeline-range" type="range" min="0" max="33" step="1" value="0" aria-label="Retirement timeline year">
+        <div class="timeline-scale"><span id="timeline-start">Age 32</span><span id="timeline-end">Age 65</span></div>
+        <div class="timeline-stats" aria-live="polite">
+          <div class="timeline-stat"><span id="timeline-stat-heading" class="timeline-stat-label">Total reserve</span><strong id="timeline-total" class="timeline-stat-value">$10,000</strong><span class="timeline-stat-note">at selected year</span></div>
+          <div class="timeline-stat"><span class="timeline-stat-label">Cash buffer</span><strong id="timeline-cash" class="timeline-stat-value">$10,000</strong><span class="timeline-stat-note">available cash</span></div>
+          <div class="timeline-stat"><span class="timeline-stat-label">Invested</span><strong id="timeline-invested" class="timeline-stat-value">$0</strong><span class="timeline-stat-note">compounding reserve</span></div>
+          <div class="timeline-stat"><span class="timeline-stat-label">Goal coverage</span><strong id="timeline-goal" class="timeline-stat-value">2%</strong><span class="timeline-stat-note">of retirement goal</span></div>
+        </div>
+        <p id="timeline-final" class="timeline-final" hidden></p>
+      </section>
+      <div id="safety-warning" class="safety-warning" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="machine-section" aria-label="Generated budget">
+      <div class="section-title">Your budget <span class="section-note">based on the levers</span></div>
+      <div id="budget-list" class="budget"></div>
+      <hr>
+      <div class="section-title">Retirement check</div>
+      <p id="retirement-copy" class="retire-copy"></p>
+    </section>
+  </div>
+  <div id="safety-note" class="safety-note" role="note" hidden><strong>Use with care.</strong> This is an estimate, not financial, tax, legal, medical, or investment advice. Keep housing, food, health, insurance, and emergency cash covered before increasing savings. Use approximate figures only—never enter names, Social Security numbers, passwords, bank or card numbers, or anyone else’s data. Check your app’s privacy policy for who can see saved values and how long they are kept. An AI connected to this tool should stay on topic, refuse harmful requests, and explain uncertainty. For investment basics, see <a href="https://www.investor.gov/introduction-investing" target="_blank" rel="noreferrer">Investor.gov</a>. If this is child-directed or used by someone under 13, review <a href="https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa" target="_blank" rel="noreferrer">COPPA</a>.</div>
+  <div id="machine-footer" class="machine-footer" hidden><span>Leaks happen in months 6, 18, and 30 of the forecast.</span><button id="reset" type="button" class="btn btn-ghost">Reset simulation</button></div>
+
+  <script src="https://unpkg.com/babylonjs@9.35.0/babylon.js"></script>
+  <script>
+    (() => {
+      const root = document.getElementById('retirement-machine');
+      const ensureTheme = () => {
+        const fallbacks = {
+          '--background':'light-dark(#ffffff,#181818)','--foreground':'light-dark(#181818,#f4f4f5)','--card':'light-dark(#f7f7f8,#292929)','--card-foreground':'light-dark(#181818,#f4f4f5)',
+          '--muted':'light-dark(#e8e8ea,#3a3a3a)','--muted-foreground':'light-dark(#61616b,#b8b8bf)','--border':'light-dark(#d9d9de,#5a5a63)','--primary':'light-dark(#1769aa,#7ab8ff)',
+          '--destructive':'light-dark(#bd2d2d,#ff8c8c)','--green':'light-dark(#278a57,#74d69b)','--yellow':'light-dark(#b87914,#ffd166)','--blue':'light-dark(#2b7bbb,#8cc7ff)',
+          '--orange':'light-dark(#c46a1b,#ffae6d)','--red':'light-dark(#bd2d2d,#ff8c8c)','--purple':'light-dark(#7a56b6,#c7a9ff)',
+          '--viz-series-1':'light-dark(#2b7bbb,#8cc7ff)','--viz-series-2':'light-dark(#d77a22,#ffb36b)','--viz-series-3':'light-dark(#4a9f62,#7bd99a)',
+          '--viz-series-4':'light-dark(#b04e9f,#ef8ed7)','--viz-series-5':'light-dark(#7657c5,#b9a5ff)','--viz-series-6':'light-dark(#2d9f9a,#75ded7)'
+        };
+        const styles=getComputedStyle(root);
+        Object.entries(fallbacks).forEach(([name,value])=>{ if(!styles.getPropertyValue(name).trim()) root.style.setProperty(name,value); });
+      };
+      ensureTheme();
+      const spendData = [
+        ['Housing', 'housing', 1900, 0, 5000, 50],
+        ['Food', 'food', 650, 0, 2500, 25],
+        ['Transport', 'transport', 420, 0, 1800, 20, true],
+        ['Fun', 'fun', 360, 0, 2000, 20, true],
+        ['Health', 'health', 240, 0, 1600, 20],
+        ['Other', 'other', 280, 0, 2000, 20, true]
+      ];
+      const initial = { income:6200, goal:500000, tax:20, age:32, retire:65, housing:1900, food:650, transport:420, fun:360, health:240, other:280, transportEnabled:true, funEnabled:true, otherEnabled:true, insurance:true, investments:true, purchase:true, insuranceAmount:1200, investmentsAmount:2400, purchaseAmount:3000 };
+      let simulationStarted=false, timelineYear=0;
+      const $ = (id) => document.getElementById(id);
+      const money = (n) => '$' + Math.round(Math.abs(n)).toLocaleString('en-US');
+      const compactMoney = (n, long=false) => {
+        const value = Math.abs(n);
+        if (long) return money(value);
+        if (value >= 1000000) return '$' + (value / 1000000).toFixed(1) + (long ? ' million' : 'M');
+        if (value >= 1000) return '$' + (value / 1000).toFixed(1) + (long ? ' thousand' : 'k');
+        return '$' + Math.round(value).toLocaleString('en-US');
+      };
+      const controls = $('spend-controls');
+      spendData.forEach(([label,id,value,min,max,step,optional]) => {
+        const wrap = document.createElement('label'); wrap.className='control';
+        wrap.dataset.flowControl=id;
+        const toggle = optional ? '<input id="'+id+'-enabled" class="optional-toggle" type="checkbox" checked aria-label="Enable '+label+' spending flow">' : '';
+        wrap.innerHTML = '<span class="control-head"><span>'+toggle+label+'</span><input id="'+id+'-number" class="form-control direct-input" type="number" min="0" step="1" value="'+value+'" aria-label="'+label+' exact spending value"></span>';
+        controls.appendChild(wrap);
+      });
+      const setStarted = (started) => { simulationStarted=started; $('start-panel').hidden=started; $('machine-grid').hidden=!started; $('safety-note').hidden=!started; $('machine-footer').hidden=!started; $('status-dot').className='status-dot'; $('status-text').textContent=started?'Machine running':'Waiting for your scenario'; if(started && babylonMachine && babylonMachine.resize) babylonMachine.resize(); };
+      const applyState = (state) => {
+        Object.entries(initial).forEach(([id, fallback]) => { const el=$(id); const direct=$(id+'-number'); if (el) el.type === 'checkbox' ? el.checked = state[id] ?? fallback : el.value = state[id] ?? fallback; if (direct) direct.value = state[id] ?? fallback; });
+        ['transport','fun','other'].forEach(id=>{ const toggle=$(id+'-enabled'); if(toggle) toggle.checked=state[id+'Enabled'] ?? true; });
+        ['insurance','investments','purchase'].forEach(id=>{ const amount=$(id+'-amount'); if(amount) amount.value=state[id+'Amount'] ?? initial[id+'Amount']; });
+        $('start-income').value=state.income ?? initial.income; $('start-goal').value=state.goal ?? initial.goal;
+      };
+      const sessionStateKey='money-machine-now-state';
+      const readSessionState = () => { try { const raw=sessionStorage.getItem(sessionStateKey); return raw ? JSON.parse(raw) : null; } catch(e) { return null; } };
+      const load = (incoming) => {
+        let saved = incoming || null; try { if (!saved) saved = window.openai && window.openai.widgetState ? window.openai.widgetState : null; } catch(e) {}
+        const savedState=saved && saved.modelContent ? saved.modelContent : null, sessionState=readSessionState(), state=Object.assign({},initial,savedState||{});
+        if ((!savedState || !Object.prototype.hasOwnProperty.call(savedState,'started')) && sessionState) Object.assign(state,sessionState);
+        applyState(state); setStarted(state.started===true); if(simulationStarted) render(false);
+      };
+      const numberValue = (id) => { const direct=$(id+'-number'); const range=$(id); const raw=direct && direct.value !== '' ? direct.value : range ? range.value : 0; const value=Number(raw); return Number.isFinite(value) ? value : 0; };
+      const leakAmount = (id) => { const input=$(id+'-amount'); const value=Number(input && input.value); return Number.isFinite(value) ? Math.max(0,value) : 0; };
+      const flowEnabled = (id) => { const toggle=$(id+'-enabled'); return toggle ? toggle.checked : true; };
+      const get = () => ({ started:simulationStarted, income:numberValue('income'), goal:numberValue('goal'), tax:numberValue('tax'), age:numberValue('age'), retire:numberValue('retire'), housing:numberValue('housing'), food:numberValue('food'), transport:numberValue('transport'), fun:numberValue('fun'), health:numberValue('health'), other:numberValue('other'), transportEnabled:flowEnabled('transport'), funEnabled:flowEnabled('fun'), otherEnabled:flowEnabled('other'), insurance:$('insurance').checked, investments:$('investments').checked, purchase:$('purchase').checked, insuranceAmount:leakAmount('insurance'), investmentsAmount:leakAmount('investments'), purchaseAmount:leakAmount('purchase') });
+      const save = (state) => { try { sessionStorage.setItem(sessionStateKey,JSON.stringify(state)); } catch(e) {} try { const result = window.openai && window.openai.setWidgetState({modelContent:state, privateContent:null}); if (result && result.catch) result.catch(() => {}); } catch(e) {} };
+      const drawPath = (values, x0, x1, yTop, yBottom, maxValue) => values.map((v,i) => { const x=x0+(x1-x0)*i/(values.length-1); const y=yBottom-(Math.max(0,v)/maxValue)*(yBottom-yTop); return (i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1); }).join(' ');
+      const clamp = (value,min=0,max=1) => Math.max(min, Math.min(max, value));
+      const setTankWater = (id,left,right,fullTop,bottom,ratio) => { const path=$(id); if (!path) return; const r=clamp(ratio); const top=bottom-(bottom-fullTop)*r; const center=(left+right)/2; path.setAttribute('d','M'+left+' '+top.toFixed(1)+' Q'+center+' '+(top-9).toFixed(1)+' '+right+' '+top.toFixed(1)+' V'+bottom+' Q'+center+' '+(bottom+10)+' '+left+' '+bottom+' Z'); };
+      const setSurfaceHighlight = (index,left,right,fullTop,bottom,ratio) => { const highlight=root.querySelectorAll('.water-highlight')[index]; if (!highlight) return; const top=bottom-(bottom-fullTop)*clamp(ratio); highlight.setAttribute('d','M'+(left+10)+' '+(top+6).toFixed(1)+' Q'+((left+right)/2)+' '+(top-2).toFixed(1)+' '+(right-10)+' '+(top+6).toFixed(1)); };
+      let babylonMachine = null;
+      const createBabylonMachine = () => {
+        const B = window.BABYLON, canvas = $('machine-canvas');
+        if (!B || !canvas) return null;
+        const readColor = (token) => {
+          const probe = document.createElement('span'); probe.style.color='var('+token+')'; probe.style.display='none'; root.appendChild(probe);
+          const css = getComputedStyle(probe).color; probe.remove();
+          const match = css.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          return { value:match ? new B.Color3(Number(match[1])/255,Number(match[2])/255,Number(match[3])/255) : new B.Color3(.5,.5,.5), css:css };
+        };
+        const background=readColor('--background'), foreground=readColor('--foreground'), cardForeground=readColor('--card-foreground'), border=readColor('--border'), card=readColor('--card');
+        const series=[null,'--viz-series-1','--viz-series-2','--viz-series-3','--viz-series-4','--viz-series-5','--viz-series-6'].map(token=>token?readColor(token):null);
+        const engine = new B.Engine(canvas,true,{antialias:true,stencil:true,preserveDrawingBuffer:false});
+        const scene = new B.Scene(engine); scene.clearColor=new B.Color4(background.value.r,background.value.g,background.value.b,1); scene.useOrderIndependentTransparency=true; root.classList.add('babylon-ready');
+        const camera = new B.ArcRotateCamera('machine-camera',-Math.PI/2.25,1.08,16.5,new B.Vector3(0,-.3,0),scene); camera.attachControl(canvas,false); camera.lowerRadiusLimit=5.5; camera.upperRadiusLimit=25; camera.wheelDeltaPercentage=.01;
+        const hemi = new B.HemisphericLight('machine-sky',new B.Vector3(0,1,0),scene); hemi.intensity=.85; hemi.diffuse=foreground.value; hemi.groundColor=background.value;
+        const key = new B.DirectionalLight('machine-key',new B.Vector3(-.35,-.8,-.5),scene); key.position=new B.Vector3(3,8,-6); key.intensity=.7; key.diffuse=card.value;
+        const material = (name,color,alpha=1,emissive=0) => { const mat=new B.StandardMaterial(name,scene); mat.diffuseColor=color; mat.alpha=alpha; mat.specularColor=border.value.scale(.35); mat.emissiveColor=color.scale(emissive); mat.backFaceCulling=false; return mat; };
+        const metal=material('machined metal',border.value,.9,.05), glass=material('glass tanks',card.value,.34,.04), water=material('water',series[1].value,.78,.22), returnMat=material('return water',series[1].value,.76,.25);
+        const label = (name,text,pos) => { const labelText=text.replace(/\b\w/g,letter=>letter.toUpperCase()), width=Math.min(6.3,Math.max(3.3,labelText.length*.29+1.2)); const texture=new B.DynamicTexture(name+' texture',{width:768,height:180},scene,true); texture.hasAlpha=true; const ctx=texture.getContext(); ctx.clearRect(0,0,768,180); ctx.globalAlpha=.62; ctx.fillStyle=card.css; ctx.fillRect(0,0,768,180); ctx.globalAlpha=1; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='500 62px Arial'; ctx.lineJoin='round'; ctx.lineWidth=15; ctx.strokeStyle=background.css; ctx.strokeText(labelText,384,92); ctx.fillStyle=cardForeground.css; ctx.fillText(labelText,384,92); texture.update(); const mat=new B.StandardMaterial(name+' label material',scene); mat.diffuseTexture=texture; mat.opacityTexture=texture; mat.emissiveTexture=texture; mat.disableLighting=true; mat.alpha=.9; mat.backFaceCulling=false; const plane=B.MeshBuilder.CreatePlane(name+' label',{width,height:.96},scene); plane.position=pos.add(new B.Vector3(0,.1,-.28)); plane.billboardMode=B.Mesh.BILLBOARDMODE_ALL; plane.material=mat; return plane; };
+        const makeTank = (name,pos,diameter=2.55,height=2.1) => { const body=B.MeshBuilder.CreateCylinder(name+' tank',{diameter,height,tessellation:32},scene); body.position=pos; body.material=glass; const rim=B.MeshBuilder.CreateTorus(name+' rim',{diameter:diameter*.9,thickness:.08,tessellation:32},scene); rim.position=pos.add(new B.Vector3(0,height/2+.02,0)); rim.material=metal; const waterMesh=B.MeshBuilder.CreateCylinder(name+' water',{diameter:diameter*.82,height:1,tessellation:32},scene); waterMesh.material=water; const tank={body,rim,water:waterMesh,baseY:pos.y-height/2+.08,height}; waterMesh.position=new B.Vector3(pos.x,tank.baseY+.08,pos.z); label(name+' label',name,pos.add(new B.Vector3(0,height/2+.5,0))); return tank; };
+        const tanks={income:makeTank('income',new B.Vector3(-6,2.35,0),2.25,2.0),spend:makeTank('spendable cash',new B.Vector3(-1.25,2.25,0),3.15,2.2),savings:makeTank('savings',new B.Vector3(4.15,2.35,0),2.55,2.1),needs:makeTank('needs',new B.Vector3(-4.35,-1.25,0),2.35,2.0),wants:makeTank('wants',new B.Vector3(-1.2,-1.25,0),2.35,2.0),buffer:makeTank('buffer',new B.Vector3(2.0,-1.25,0),2.35,2.0),retirement:makeTank('retirement reserve',new B.Vector3(4.2,-4.0,0),3.15,2.2)};
+        const tube = (name,path,mat,radius=.13) => { const mesh=B.MeshBuilder.CreateTube(name,{path:path,radius,tessellation:16,cap:B.Mesh.CAP_ALL},scene); mesh.material=mat; return mesh; };
+        const pointAt = (path,t) => { const scaled=clamp(t)* (path.length-1), i=Math.min(path.length-2,Math.floor(scaled)), local=scaled-i; return B.Vector3.Lerp(path[i],path[i+1],local); };
+        const particle = (name,path,mat,radius=.16,endHold=.65) => { const mesh=B.MeshBuilder.CreateSphere(name,{diameter:radius*2,segments:12},scene); mesh.material=mat; mesh.position.copyFrom(path[0]); return {mesh,path,progress:Math.random(),speed:1,endHold,hold:0}; };
+        const branchDefs=[['housing',-2.15,-1.2,-4.35,series[2]],['food',-1.95,-.9,-4.35,series[3]],['transport',-1.5,-.45,-1.2,series[4]],['fun',-1.05,0,-1.2,series[5]],['health',-.6,.45,2.0,series[6]],['other',-.15,.9,2.0,series[1]]];
+        const branches={};
+        branchDefs.forEach(([id,startX,z,targetX,color])=>{ if (id==='food'||id==='fun'||id==='other') return; const housing=id==='housing', pipePath=housing?[new B.Vector3(-1.25,1.18,0),new B.Vector3(-1.25,.35,0),new B.Vector3(targetX,.35,0),new B.Vector3(targetX,-.22,0)]:[new B.Vector3(startX,1.18,z),new B.Vector3(startX,.05,z),new B.Vector3(targetX,.05,z),new B.Vector3(targetX,.05,0),new B.Vector3(targetX,-.22,0)], flowPath=[...pipePath,new B.Vector3(targetX,-.68,0),new B.Vector3(targetX,-2.04,0)]; const pipe=tube(id+' pipe',pipePath,material(id+' pipe material',color.value,.46,.03),.16); const flow=particle(id+' flow',flowPath,material(id+' flow material',color.value,.92,.38),.18,.55); branches[id]={pipe,flow,path:flowPath,color}; });
+        const mainPaths=[
+          {name:'income main',path:[new B.Vector3(-4.78,2.35,0),new B.Vector3(-2.72,2.35,0)],flowPath:[new B.Vector3(-4.78,2.35,0),new B.Vector3(-2.72,2.35,0),new B.Vector3(-1.85,2.35,-.45),new B.Vector3(-1.85,1.8,-.65),new B.Vector3(-1.85,1.4,-.65)],mat:water},
+          {name:'savings main',path:[new B.Vector3(.27,2.35,0),new B.Vector3(2.98,2.35,0)],flowPath:[new B.Vector3(.27,2.35,0),new B.Vector3(2.98,2.35,0),new B.Vector3(3.45,2.35,-.45),new B.Vector3(3.65,1.8,-.65),new B.Vector3(3.65,1.42,-.65)],mat:water},
+          {name:'income to retirement',path:[new B.Vector3(-6,1.52,0),new B.Vector3(-6,-4.96,0),new B.Vector3(4.2,-4.96,0)],flowPath:[new B.Vector3(-6,1.75,-.45),new B.Vector3(-6,1.52,0),new B.Vector3(-6,-4.96,0),new B.Vector3(4.2,-4.96,0),new B.Vector3(4.2,-4.7,-.45)],mat:returnMat}
+        ];
+        const mainFlows=mainPaths.flatMap(item=>{ tube(item.name+' pipe',item.path,metal,.2); const count=item.name==='income to retirement'?6:1; return Array.from({length:count},(_,i)=>{ const retirement=item.name==='income to retirement', flow=particle(item.name+' flow '+(i+1),item.flowPath,item.mat,.2,retirement?0:.55); flow.progress=(i/count+.04)%1; flow.route=retirement?'retirement':'main'; flow.slot=i; flow.speedScale=retirement?.85:1; return flow; }); });
+        let activeRetirementCount=0;
+        const leakPath=[new B.Vector3(-.65,1.18,-.75),new B.Vector3(.25,1.18,-.75),new B.Vector3(1.1,.6,-.75),new B.Vector3(2.7,.6,-.75),new B.Vector3(2.85,2.35,-.75),new B.Vector3(3.0,2.35,-.45)]; const leakFlowPath=[...leakPath,new B.Vector3(3.45,2.35,-.45),new B.Vector3(3.65,1.8,-.65),new B.Vector3(3.65,1.42,-.65)]; const leakPipeMaterial=material('leak pipe',series[2].value,.58,.15); tube('leak manifold',leakPath,leakPipeMaterial,.14); const leakFlow=particle('leak flow',leakFlowPath,material('leak water',series[2].value,.92,.42),.17,.65);
+        [[1.05,.55],[1.65,.55],[2.25,.55]].forEach(([x,y],i)=>{ const valve=B.MeshBuilder.CreateCylinder('leak valve '+i,{diameter:.42,height:.28,tessellation:24},scene); valve.rotation.z=Math.PI/2; valve.position=new B.Vector3(x,y,-.75); valve.material=material('leak valve material '+i,series[2].value,.95,.12); });
+        const ground=B.MeshBuilder.CreateGround('machine deck',{width:15,height:11},scene); ground.position.y=-5.35; ground.material=material('machine deck material',background.value,.72,.02);
+        const updateWater=(tank,ratio)=>{ const r=clamp(ratio), h=Math.max(.05,tank.height*r); tank.water.isVisible=r>.005; tank.water.scaling.y=h; tank.water.position.y=tank.baseY+h/2; };
+        scene.onBeforeRenderObservable.add(()=>{ const dt=engine.getDeltaTime()/1000; [...Object.values(branches).map(b=>b.flow),...mainFlows,leakFlow].forEach(flow=>{ if(flow.mesh.isVisible){ if(flow.hold>0){ flow.hold-=dt; } else if(flow.progress<1){ flow.progress=Math.min(1,flow.progress+dt*flow.speed); if(flow.progress>=1) flow.hold=flow.endHold; } else { flow.progress=0; } flow.mesh.position.copyFrom(pointAt(flow.path,flow.progress)); } }); });
+        engine.runRenderLoop(()=>scene.render()); window.addEventListener('resize',()=>engine.resize());
+        return { resize(){ engine.resize(); }, update(data){ Object.entries(data.tanks).forEach(([id,ratio])=>updateWater(tanks[id],ratio)); const incomeRatio=clamp(data.incomeRatio), incomeSpeed=.65+incomeRatio*2.2, retirementCount=Math.max(1,Math.min(6,Math.round(1+incomeRatio*5))); if(retirementCount!==activeRetirementCount){ mainFlows.filter(flow=>flow.route==='retirement').forEach(flow=>{ const visible=flow.slot<retirementCount; flow.progress=visible?(flow.slot/retirementCount+.04)%1:0; flow.hold=0; }); activeRetirementCount=retirementCount; } mainFlows.forEach(flow=>{ const isRetirement=flow.route==='retirement'; flow.speed=isRetirement?.85:incomeSpeed; flow.mesh.isVisible=!isRetirement||flow.slot<retirementCount; }); leakFlow.speed=incomeSpeed; leakFlow.mesh.isVisible=data.leakActive; Object.entries(data.branches).forEach(([id,info])=>{ const branch=branches[id]; if(!branch) return; const ratio=clamp(info.value/info.max); branch.flow.speed=.55+ratio*2.8+incomeRatio*.8; branch.flow.mesh.isVisible=info.enabled&&info.value>0; }); } };
+      };
+      function render(shouldSave=true) {
+        const s = get(), activeAmount = id => s[id] * (s[id+'Enabled'] === false ? 0 : 1), spend = activeAmount('housing')+activeAmount('food')+activeAmount('transport')+activeAmount('fun')+activeAmount('health')+activeAmount('other'), taxRate = clamp(s.tax/100,0,0.6), taxMonthly = s.income*taxRate, afterTaxIncome = Math.max(0,s.income-taxMonthly), baseSavings = afterTaxIncome-spend;
+        const incomeRatio = Math.max(0, Math.min(1, (afterTaxIncome-1800)/(16000-1800)));
+        root.style.setProperty('--flow-duration', (2.4 - incomeRatio*1.9).toFixed(2)+'s');
+        const valveMaxima = {housing:5000, food:2500, transport:1800, fun:2000, health:1600, other:2000};
+        Object.entries(valveMaxima).forEach(([id,max])=>{ const enabled=s[id+'Enabled'] !== false, flow=$("flow-"+id), control=root.querySelector('[data-flow-control="'+id+'"]'), direct=$(id+'-number'), range=$(id); if (control) control.classList.toggle('flow-off',!enabled); if (direct) direct.disabled=!enabled; if (range) range.disabled=!enabled; if (flow) { const ratio=Math.max(0, Math.min(1, activeAmount(id)/max)); flow.style.animationDuration=(2.6-ratio*2.1).toFixed(2)+'s'; flow.style.opacity=enabled?'':'0'; flow.style.animationPlayState=enabled?'':'paused'; } });
+        [...spendData.map(d=>d[1]), 'income', 'age', 'retire'].forEach(id=>{ const direct=$(id+'-number'); const range=$(id); if (direct) direct.value=s[id]; if (range) { const min=Number(range.min), max=Number(range.max); range.value=Math.min(max, Math.max(min, s[id])); } });
+        const leakAnnual = (s.insurance?s.insuranceAmount:0)+(s.investments?s.investmentsAmount:0)+(s.purchase?s.purchaseAmount:0), leakMonthly = leakAnnual/12;
+        const netSavings = baseSavings-leakMonthly, years = Math.max(1,s.retire-s.age), months = years*12, startCash = 10000, growth=0.05/12;
+        const balances=[], cashSeries=[], investedSeries=[]; let cash=startCash, invested=0, brokeAt=null;
+        for(let m=0;m<=months;m++){ if(m>0){ let leak=(m===6&&s.insurance?s.insuranceAmount:0)+(m===18&&s.investments?s.investmentsAmount:0)+(m===30&&s.purchase?s.purchaseAmount:0); const net=baseSavings-leak; const contribution=Math.max(0, net*0.8); cash += net-contribution; if(cash<0 && brokeAt===null) brokeAt=m; invested = invested*(1+growth)+contribution; } cashSeries.push(Math.max(0,cash)); investedSeries.push(invested); balances.push(Math.max(0,cash)+invested); }
+        const retirementPot = balances[balances.length-1];
+        const desired = Math.max(s.goal,1);
+        timelineYear=Math.max(0,Math.min(years,Math.round(Number(timelineYear)||0)));
+        const timelineMonth=timelineYear*12, timelineCash=cashSeries[timelineMonth] ?? cashSeries[cashSeries.length-1], timelineInvested=investedSeries[timelineMonth] ?? investedSeries[investedSeries.length-1], timelineTotal=balances[timelineMonth] ?? retirementPot, timelineAtEnd=timelineYear===years;
+        const warnings = [];
+        if (baseSavings < 0) warnings.push('This scenario spends more than income and reaches a cash shortfall. Review the assumptions before using it as a plan.');
+        if (s.housing === 0 || s.food === 0 || s.health === 0) warnings.push('Check that housing, food, and health costs are included before relying on this result.');
+        if (s.tax === 0) warnings.push('Tax is set to 0%; confirm whether your income figure is already after tax.');
+        $('safety-warning').textContent=warnings.join(' '); $('safety-warning').hidden=warnings.length===0;
+        setTankWater('water-income',48,112,69,148,afterTaxIncome/16000);
+        setTankWater('water-spend',230,385,140,218,Math.max(0,baseSavings)/Math.max(afterTaxIncome,1));
+        setTankWater('water-savings',455,575,82,169,Math.max(0,netSavings)/Math.max(afterTaxIncome,1));
+        setTankWater('water-retirement',440,590,369,448,retirementPot/desired);
+        setTankWater('water-needs',74,156,404,447,(activeAmount('housing')+activeAmount('food'))/7500);
+        setTankWater('water-wants',174,256,404,447,(activeAmount('transport')+activeAmount('fun'))/3800);
+        setTankWater('water-buffer',274,356,404,447,(activeAmount('health')+activeAmount('other'))/3600);
+        setSurfaceHighlight(0,48,112,69,148,afterTaxIncome/16000); setSurfaceHighlight(1,230,385,140,218,Math.max(0,baseSavings)/Math.max(afterTaxIncome,1)); setSurfaceHighlight(2,455,575,82,169,Math.max(0,netSavings)/Math.max(afterTaxIncome,1)); setSurfaceHighlight(3,440,590,369,448,retirementPot/desired);
+        $('savings-value').textContent=(netSavings<0?'-':'')+money(netSavings); $('savings-value').className='metric-value '+(netSavings<0?'bad':'good');
+        $('disposable-value').textContent=(baseSavings<0?'-':'')+money(baseSavings); $('disposable-value').className='metric-value '+(baseSavings<0?'bad':'');
+        $('retirement-value').textContent=compactMoney(retirementPot, true); $('svg-income').textContent=compactMoney(afterTaxIncome); $('svg-spend').textContent=(baseSavings<0?'-':'')+compactMoney(baseSavings); $('svg-save').textContent=(netSavings<0?'-':'')+compactMoney(netSavings); $('svg-leaks').textContent=compactMoney(leakAnnual);
+        ['insurance','investments','purchase'].forEach(id=>{ $('leak-'+id).style.opacity=s[id]?'1':'.12'; });
+        $('status-dot').className='status-dot '+(baseSavings<0||brokeAt?'danger':''); $('status-text').textContent=brokeAt?'Money runs out':'Machine running';
+        const msg = brokeAt ? 'This scenario reaches $0 around month '+brokeAt+'. Review the assumptions and keep essential expenses and a cash buffer covered.' : 'At this pace, the model projects '+compactMoney(retirementPot, true)+' by age '+s.retire+'. Verify assumptions before acting.'; $('machine-message').textContent=msg;
+        const maxB=Math.max(...balances,desired,100000), x0=32,x1=608,yTop=535,yBottom=595;
+        $('balance-line').setAttribute('d',drawPath(balances,x0,x1,yTop,yBottom,maxB));
+        const area=drawPath(balances,x0,x1,yTop,yBottom,maxB)+' L '+x1+' '+yBottom+' L '+x0+' '+yBottom+' Z'; $('balance-area').setAttribute('d',area);
+        const zeroY=yBottom; $('zero-line').setAttribute('y1',zeroY); $('zero-line').setAttribute('y2',zeroY); $('svg-balance').textContent=compactMoney(retirementPot);
+        $('retirement-copy').innerHTML = brokeAt ? '<strong>Cash shortfall in this scenario.</strong> Review inputs and keep essentials covered before increasing savings.' : '<strong>'+Math.round(retirementPot/desired*100)+'% of your target.</strong> This is an estimate; verify it with trusted guidance before making investment decisions.';
+        const timelineInput=$('timeline'); if (timelineInput) { timelineInput.max=years; timelineInput.value=timelineYear; }
+        $('timeline-start').textContent='Age '+s.age; $('timeline-end').textContent='Age '+s.retire; $('timeline-position').textContent=timelineAtEnd?'Age '+s.retire+' · retirement year':'Age '+(s.age+timelineYear)+' · year '+timelineYear+' of '+years;
+        $('timeline-stat-heading').textContent=timelineAtEnd?'Retirement totals':'Total reserve'; $('timeline-total').textContent=money(timelineTotal); $('timeline-cash').textContent=money(timelineCash); $('timeline-invested').textContent=money(timelineInvested); $('timeline-goal').textContent=Math.round(timelineTotal/desired*100)+'%';
+        $('timeline-final').hidden=!timelineAtEnd; $('timeline-final').textContent=timelineAtEnd?'At age '+s.retire+': '+money(timelineTotal)+' total reserve, '+money(timelineInvested)+' invested, '+money(timelineCash)+' cash buffer, '+Math.round(timelineTotal/desired*100)+'% of goal.':'';
+        const budget=[['Tax',taxMonthly],['Housing',activeAmount('housing')],['Food',activeAmount('food')],['Transport',activeAmount('transport')],['Fun',activeAmount('fun')],['Health',activeAmount('health')],['Other',activeAmount('other')],['Savings',Math.max(0,netSavings)]]; const maxBudget=Math.max(...budget.map(d=>d[1]),1);
+        $('budget-list').innerHTML=budget.map(([label,val])=>'<div class="budget-row"><span>'+label+'</span><span class="track"><span class="bar" style="width:'+Math.round(val/maxBudget*100)+'%"></span></span><span class="amt">'+money(val)+'</span></div>').join('');
+        if (babylonMachine) babylonMachine.update({incomeRatio:afterTaxIncome/16000,leakActive:s.insurance||s.investments||s.purchase,tanks:{income:afterTaxIncome/16000,spend:Math.max(0,baseSavings)/Math.max(afterTaxIncome,1),savings:Math.max(0,netSavings)/Math.max(afterTaxIncome,1),needs:(activeAmount('housing')+activeAmount('food'))/7500,wants:(activeAmount('transport')+activeAmount('fun'))/3800,buffer:(activeAmount('health')+activeAmount('other'))/3600,retirement:retirementPot/desired},branches:{housing:{value:activeAmount('housing'),max:5000,enabled:true},food:{value:activeAmount('food'),max:2500,enabled:true},transport:{value:activeAmount('transport'),max:1800,enabled:s.transportEnabled},fun:{value:activeAmount('fun'),max:2000,enabled:s.funEnabled},health:{value:activeAmount('health'),max:1600,enabled:true},other:{value:activeAmount('other'),max:2000,enabled:s.otherEnabled}}});
+        if (shouldSave) save(s);
+      }
+      root.querySelectorAll('input[type="range"]').forEach(el=>el.addEventListener('input',()=>{ if(el.id==='timeline'){ timelineYear=Number(el.value)||0; render(false); return; } const direct=$(el.id+'-number'); if (direct) direct.value=el.value; render(); }));
+      root.querySelectorAll('input[type="checkbox"]').forEach(el=>el.addEventListener('input',render));
+      root.querySelectorAll('input[type="number"]').forEach(el=>el.addEventListener('change',render));
+      const startMoneyMachine = (event) => { event.preventDefault(); const income=Number($('start-income').value), goal=Number($('start-goal').value); if(!Number.isFinite(income)||income<0||!Number.isFinite(goal)||goal<=0){ $('start-error').textContent='Enter a valid income and a retirement goal greater than zero.'; $('start-error').hidden=false; return false; } $('start-error').hidden=true; $('income-number').value=income; $('goal-number').value=goal; timelineYear=0; simulationStarted=true; setStarted(true); render(); return false; };
+      window.startMoneyMachine=startMoneyMachine;
+      $('reset').addEventListener('click',()=>{ timelineYear=0; applyState(initial); setStarted(false); save(get()); });
+      try { babylonMachine=createBabylonMachine(); } catch (error) { console.warn('Babylon.js scene unavailable; using the 2D fallback.',error); babylonMachine=null; }
+      window.addEventListener('openai:set_globals', (event) => { const incoming=event.detail && event.detail.globals && event.detail.globals.widgetState; const incomingState=incoming && incoming.modelContent; if (simulationStarted && (!incomingState || incomingState.started !== true)) return; load(incoming); }); load();
+    })();
+  </script>
+</div>
