@@ -25,7 +25,7 @@ await loadEnvFile(path.join(root, '.env'));
 
 const port = Number(process.env.PORT || 8787);
 const host = process.env.HOST || '127.0.0.1';
-const model = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+const model = process.env.OPENAI_MODEL || 'gpt-5.6-luna';
 const maxQuestionLength = 1200;
 const maxBodyLength = 12000;
 const rateWindowMs = 60_000;
@@ -161,7 +161,7 @@ const handleHelper = async (req, res) => {
   }
 };
 const requestHandler = async (req, res) => {
-  const url = new URL(req.url || '/', `http://${host}`);
+  const url = new URL(req.url || '/', 'http://localhost');
   if (req.method === 'POST' && url.pathname === '/api/ai-helper') { await handleHelper(req, res); return; }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
     try {
@@ -174,19 +174,30 @@ const requestHandler = async (req, res) => {
   sendFailure(res, 404, 'Not found.', 'Check the URL and HTTP method.');
 };
 
-const pfxPath = process.env.HTTPS_PFX || path.join(root, '.certs', 'localhost.pfx');
-const httpsRequired = process.env.HTTPS_REQUIRED !== '0';
-let server;
+const pfxPath = path.resolve(root, process.env.HTTPS_PFX || '.certs/localhost.pfx');
+const loopback = ['127.0.0.1', 'localhost', '::1'].includes(host);
+const httpFallbackAllowed = process.env.HTTPS_REQUIRED === '0'
+  || (process.env.HTTPS_REQUIRED === undefined && loopback && !process.env.HTTPS_PFX);
+let pfx;
 try {
-  const pfx = await readFile(pfxPath);
-  server = createHttpsServer({ pfx, passphrase: process.env.HTTPS_PASSPHRASE || '' }, requestHandler);
-  server.listen(port, host, () => console.log(`Money Machine Now is running at https://${host}:${port}/`));
+  pfx = await readFile(pfxPath);
 } catch (error) {
-  if (httpsRequired) {
-    console.error(`HTTPS certificate unavailable at ${pfxPath}. Create the local certificate or set HTTPS_REQUIRED=0 for an HTTP-only fallback.`);
-    process.exitCode = 1;
-  } else {
-    server = createHttpServer(requestHandler);
-    server.listen(port, host, () => console.log(`Money Machine Now is running at http://${host}:${port}/`));
+  if (error.code !== 'ENOENT' || !httpFallbackAllowed) {
+    console.error(`Could not read the HTTPS certificate at ${pfxPath} (${error.code}). Check the certificate path and permissions.`);
+    process.exit(1);
   }
 }
+
+const protocol = pfx ? 'https' : 'http';
+let server;
+try {
+  server = pfx
+    ? createHttpsServer({ pfx, passphrase: process.env.HTTPS_PASSPHRASE || '' }, requestHandler)
+    : createHttpServer(requestHandler);
+} catch {
+  console.error(`Could not load the HTTPS certificate at ${pfxPath}. Check the PFX file and HTTPS_PASSPHRASE.`);
+  process.exit(1);
+}
+
+const urlHost = host.includes(':') ? `[${host}]` : host;
+server.listen(port, host, () => console.log(`Money Machine Now is running at ${protocol}://${urlHost}:${server.address().port}/`));

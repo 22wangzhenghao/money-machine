@@ -8,10 +8,14 @@ Open `index.html` in a browser to run the standalone static website.
 
 The static page works without a server, but the AI helper needs the secure Node server. Node 18 or newer is recommended because it includes `fetch`.
 
-Add your MindDo values to `.env` and start the server:
+From the folder containing `server.mjs`, start the server with:
 
-```powershell
+```sh
 node server.mjs
 ```
 
-Then open `https://localhost:8787/`. The local server uses `.certs/localhost.pfx` for HTTPS and obtains the temporary AI key through `getKey()`; the MindDo token and AI key stay server-side and are never placed in `index.html`. The helper sends the typed question and current simulator settings to the configured AI service, so do not enter private financial or account information.
+Open the URL printed in the terminal. With the default settings and no local certificate, open [http://localhost:8787/](http://localhost:8787/). The server uses HTTPS when `.certs/localhost.pfx` is present. Set `HTTPS_REQUIRED=1` to require HTTPS on localhost as well.
+
+To enable Live AI, copy `.env.example` to `.env` beside `server.mjs`, fill in the `KEYGEN_URL` and `KEYGEN_TOKEN` issued by MindDo, then restart the server. The server uses the token to request a temporary OpenAI key. Both credentials stay on the server. The helper sends your question and current simulator settings to the AI service, so avoid entering private financial or account information.
+
+Live AI defaults to `gpt-5.6-luna`. If your existing `.env` specifies a different model, update `OPENAI_MODEL` to a model available to your MindDo-issued key.

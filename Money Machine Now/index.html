@@ -682,15 +682,22 @@
         event.preventDefault();
         const input=$('ai-helper-input'), button=$('ai-helper-ask'), answer=$('ai-helper-answer'), question=input.value.trim();
         if (!question) { answer.textContent='Type a question about the machine, budgeting, retirement, or investing.'; return false; }
+        if (window.location.protocol==='file:') {
+          answer.textContent='Live AI requires the local server. Run node server.mjs from the project folder and open the URL printed in the terminal.';
+          return false;
+        }
         button.disabled=true; answer.textContent='Thinking...';
         try {
           const response=await fetch('/api/ai-helper',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({question,context:get()})});
           const data=await response.json().catch(()=>({}));
-          if (!response.ok) { const failure=data?.error&&typeof data.error==='object'?data.error:{message:typeof data?.error==='string'?data.error:'The helper could not answer right now.'}; const error=new Error(failure.message); error.fix=failure.fix; throw error; }
+          if (!response.ok) {
+            const message=typeof data?.error==='string'?data.error:data?.error?.message;
+            answer.textContent=[message || 'The helper could not answer right now.',data?.error?.fix].filter(Boolean).join(' ');
+            return false;
+          }
           answer.textContent=typeof data.answer==='string'&&data.answer.trim()?data.answer.trim():'The helper returned an empty answer. Please try again.';
-        } catch (error) {
-          if(error?.fix) console.error('Money helper fix:',error.fix);
-          answer.textContent=error?.fix?error.message:'Live AI is not connected. Start the secure server with node server.mjs, then open http://localhost:8787/.';
+        } catch {
+          answer.textContent='Could not reach the Live AI server. Check that node server.mjs is running and reopen the URL it prints.';
         } finally { button.disabled=false; input.focus(); }
         return false;
       };
