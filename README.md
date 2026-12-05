@@ -14,4 +14,4 @@ Add your MindDo values to `.env` and start the server:
 node server.mjs
 ```
 
-Then open `http://localhost:8787/`. The server obtains the temporary AI key through `getKey()`; the MindDo token and AI key stay server-side and are never placed in `index.html`. The helper sends the typed question and current simulator settings to the configured AI service, so do not enter private financial or account information.
+Then open `https://localhost:8787/`. The local server uses `.certs/localhost.pfx` for HTTPS and obtains the temporary AI key through `getKey()`; the MindDo token and AI key stay server-side and are never placed in `index.html`. The helper sends the typed question and current simulator settings to the configured AI service, so do not enter private financial or account information.

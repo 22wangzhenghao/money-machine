@@ -1,4 +1,5 @@
-import { createServer } from 'node:http';
+import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -159,7 +160,7 @@ const handleHelper = async (req, res) => {
     sendFailure(res, 502, safe.message, safe.fix);
   }
 };
-const server = createServer(async (req, res) => {
+const requestHandler = async (req, res) => {
   const url = new URL(req.url || '/', `http://${host}`);
   if (req.method === 'POST' && url.pathname === '/api/ai-helper') { await handleHelper(req, res); return; }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
@@ -171,6 +172,21 @@ const server = createServer(async (req, res) => {
     return;
   }
   sendFailure(res, 404, 'Not found.', 'Check the URL and HTTP method.');
-});
+};
 
-server.listen(port, host, () => console.log(`Money Machine Now is running at http://${host}:${port}/`));
+const pfxPath = process.env.HTTPS_PFX || path.join(root, '.certs', 'localhost.pfx');
+const httpsRequired = process.env.HTTPS_REQUIRED !== '0';
+let server;
+try {
+  const pfx = await readFile(pfxPath);
+  server = createHttpsServer({ pfx, passphrase: process.env.HTTPS_PASSPHRASE || '' }, requestHandler);
+  server.listen(port, host, () => console.log(`Money Machine Now is running at https://${host}:${port}/`));
+} catch (error) {
+  if (httpsRequired) {
+    console.error(`HTTPS certificate unavailable at ${pfxPath}. Create the local certificate or set HTTPS_REQUIRED=0 for an HTTP-only fallback.`);
+    process.exitCode = 1;
+  } else {
+    server = createHttpServer(requestHandler);
+    server.listen(port, host, () => console.log(`Money Machine Now is running at http://${host}:${port}/`));
+  }
+}

@@ -1,13 +1,17 @@
 # Money Machine Now
 
-Open index.html directly in a browser to run the latest standalone version.
+Open `index.html` in a browser to run the standalone static website.
 
-Older editable source and savepoints are stored in archive/ so the project root stays clean.
+- `index.html` is the standalone build.
+- `source/retirement-cashflow-machine.html` is the editable visualization source.
+- `savepoints/` contains the project savepoints.
 
-For live AI helper answers, use Node 18 or newer and start the included secure server from this folder:
+The static page works without a server, but the AI helper needs the secure Node server. Node 18 or newer is recommended because it includes `fetch`.
+
+Add your MindDo values to `.env` and start the server:
 
 ```powershell
 node server.mjs
 ```
 
-Then open http://localhost:8787/. Opening index.html directly still works as a static site, but the live AI endpoint will not be available. The server obtains the temporary AI key through `getKey()`; never put the MindDo token or AI key in index.html or share them in the project ZIP.
+Then open `https://localhost:8787/`. The local server uses `.certs/localhost.pfx` for HTTPS and obtains the temporary AI key through `getKey()`; the MindDo token and AI key stay server-side and are never placed in `index.html`. The helper sends the typed question and current simulator settings to the configured AI service, so do not enter private financial or account information.
