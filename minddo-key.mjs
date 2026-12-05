@@ -2,9 +2,10 @@ let cachedKey = null;
 let cachedExpiresAt = 0;
 let keyRequest = null;
 
-const keygenError = (message, fix) => {
+const keygenError = (message, fix, status) => {
   const error = new Error(message);
   error.fix = fix;
+  error.status = status;
   return error;
 };
 
@@ -33,7 +34,7 @@ export async function getKey(options = {}) {
     const keygenUrl = typeof process.env.KEYGEN_URL === 'string' ? process.env.KEYGEN_URL.trim().replace(/\/+$/, '') : '';
     const keygenToken = typeof process.env.KEYGEN_TOKEN === 'string' ? process.env.KEYGEN_TOKEN.trim() : '';
     if (!keygenUrl || keygenUrl === 'paste-here' || !keygenToken || keygenToken === 'paste-here') {
-      throw keygenError('The AI key is not configured.', 'Add your MindDo KEYGEN_URL and KEYGEN_TOKEN values to .env, then restart the server.');
+      throw keygenError('The AI key is not configured.', 'Set the server’s MindDo KEYGEN_URL and KEYGEN_TOKEN environment variables, then restart or redeploy.', 503);
     }
 
     let response;
@@ -48,7 +49,7 @@ export async function getKey(options = {}) {
 
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw keygenError('The AI key could not be issued.', 'Check the MindDo key service and the KEYGEN_URL/KEYGEN_TOKEN values in .env.');
+      throw keygenError('The AI key could not be issued.', 'Check the MindDo key service and the server’s KEYGEN_URL and KEYGEN_TOKEN values.');
     }
 
     const apiKey = typeof payload?.apiKey === 'string' ? payload.apiKey.trim() : '';

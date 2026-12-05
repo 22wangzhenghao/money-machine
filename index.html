@@ -697,7 +697,7 @@
           }
           answer.textContent=typeof data.answer==='string'&&data.answer.trim()?data.answer.trim():'The helper returned an empty answer. Please try again.';
         } catch {
-          answer.textContent='Could not reach the Live AI server. Check that node server.mjs is running and reopen the URL it prints.';
+          answer.textContent='Could not reach the Live AI service. Check your connection and try again.';
         } finally { button.disabled=false; input.focus(); }
         return false;
       };
