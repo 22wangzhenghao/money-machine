@@ -117,6 +117,9 @@
     #retirement-machine .ai-helper-answer { margin-top:9px; padding:9px; border:1px solid color-mix(in srgb, var(--border), transparent 24%); border-radius:7px; background:color-mix(in srgb, var(--background), var(--card) 38%); color:var(--foreground); font-size:.72rem; line-height:1.45; }
     #retirement-machine .ai-helper-answer a { color:var(--machine-accent); }
     #retirement-machine .spending-tracker { margin-top:16px; padding-top:14px; border-top:1px solid color-mix(in srgb, var(--border), transparent 28%); }
+    #retirement-machine .spending-tracker-heading { align-items:center; gap:8px; }
+    #retirement-machine .spending-tracker-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+    #retirement-machine .spending-log-focus { padding:4px 8px; font-size:.66rem; }
     #retirement-machine .spending-tracker-intro { margin:6px 0 9px; color:var(--muted-foreground); font-size:.68rem; line-height:1.4; }
     #retirement-machine .spending-entry-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:end; }
     #retirement-machine .spending-entry-form label { display:grid; gap:4px; color:var(--muted-foreground); font-size:.68rem; }
@@ -574,7 +577,7 @@
         <div id="ai-helper-answer" class="ai-helper-answer" role="status" aria-live="polite">Ask a money or site question to get a live answer.</div>
       </section>
       <section id="spending-tracker" class="spending-tracker" aria-labelledby="spending-tracker-title">
-        <div class="section-title"><span id="spending-tracker-title">Spending log</span><span class="section-note">local · resets on refresh</span></div>
+        <div class="section-title spending-tracker-heading"><span id="spending-tracker-title">Spending log</span><span class="spending-tracker-actions"><span class="section-note">local · resets on refresh</span><button id="spending-log-focus" class="btn btn-ghost spending-log-focus" type="button">Log a purchase</button></span></div>
         <p class="spending-tracker-intro">Log actual purchases separately from the monthly levers. Edit or delete any row here, or ask the helper with commands like “edit entry #2 amount 450” or “delete entry #2”.</p>
         <form id="spending-entry-form" class="spending-entry-form">
           <label>Month<input id="spending-entry-month" class="form-control" type="month" required></label>
@@ -936,6 +939,7 @@
       root.querySelectorAll('input[type="number"]').forEach(el=>el.addEventListener('change',()=>{ if(el.id==='income-number'){ commitIncomeEdit(); return; } render(); }));
       $('planned-item-name').addEventListener('change',render); $('planned-item-cost').addEventListener('change',render); $('planned-item-bucket').addEventListener('change',render);
       $('spending-entry-form').addEventListener('submit',submitSpendingEntry); $('spending-entry-cancel').addEventListener('click',cancelSpendingEntryEdit);
+      $('spending-log-focus').addEventListener('click',()=>{ const amount=$('spending-entry-amount'); amount?.scrollIntoView({behavior:'smooth',block:'nearest'}); amount?.focus(); });
       $('welcome-start').addEventListener('click',()=>setStage('survey'));
       $('welcome-tutorial').addEventListener('click',()=>setStage('tutorial'));
       $('tutorial-back').addEventListener('click',()=>setStage(simulationStarted?'simulation':'welcome'));
