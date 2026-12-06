@@ -1,0 +1,886 @@
+<div id="retirement-machine" class="machine-root">
+  <style>
+    #retirement-machine { --machine-accent: var(--viz-series-1); --machine-leak: var(--viz-series-2); --machine-good: var(--green); --machine-warn: var(--yellow); --flow-duration:1.6s; font-family: inherit; color: var(--foreground); background: var(--background); max-width: 100%; }
+    #retirement-machine * { box-sizing: border-box; }
+    #retirement-machine h1, #retirement-machine h2, #retirement-machine p { margin: 0; }
+    #retirement-machine .machine-header { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom:18px; }
+    #retirement-machine h1 { font-size: 1.45rem; font-weight:500; letter-spacing:-.02em; }
+    #retirement-machine .machine-kicker { color:var(--muted-foreground); font-size:.78rem; margin-top:4px; }
+    #retirement-machine .status { display:inline-flex; align-items:center; gap:7px; color:var(--muted-foreground); font-size:.78rem; white-space:nowrap; }
+    #retirement-machine .status-dot { width:8px; height:8px; border-radius:50%; background:var(--machine-good); }
+    #retirement-machine .status-dot.danger { background:var(--destructive); }
+    #retirement-machine .machine-grid { display:grid; grid-template-columns:minmax(235px,.68fr) minmax(480px,1.82fr) minmax(220px,.74fr); gap:24px; align-items:start; }
+    #retirement-machine [hidden] { display:none !important; }
+    #retirement-machine .machine-section { min-width:0; }
+    #retirement-machine .section-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; font-size:.85rem; font-weight:500; }
+    #retirement-machine .section-note { color:var(--muted-foreground); font-size:.74rem; font-weight:400; }
+    #retirement-machine .controls { display:grid; gap:9px; }
+    #retirement-machine .control { display:grid; gap:5px; }
+    #retirement-machine .control-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.78rem; }
+    #retirement-machine .control-head span:first-child { color:var(--muted-foreground); }
+    #retirement-machine .control-note { color:var(--muted-foreground); font-size:.7rem; line-height:1.35; }
+    #retirement-machine .control-note.limit-reached { color:var(--machine-leak); }
+    #retirement-machine .value { font-variant-numeric:tabular-nums; }
+    #retirement-machine .direct-input { width:6.5rem; min-width:0; text-align:right; font-variant-numeric:tabular-nums; }
+    #retirement-machine .optional-toggle { accent-color:var(--machine-accent); margin-right:4px; vertical-align:-1px; }
+    #retirement-machine .control.flow-off { opacity:.62; }
+    #retirement-machine .form-range { width:100%; height:27px; appearance:none; -webkit-appearance:none; background:color-mix(in srgb, var(--muted), var(--background) 18%); border:1px solid var(--border); border-radius:999px; box-shadow:inset 0 2px 4px color-mix(in srgb, var(--foreground), transparent 86%), 0 1px 0 color-mix(in srgb, var(--card), var(--foreground) 16%); }
+    #retirement-machine .form-range::-webkit-slider-runnable-track { height:9px; border-radius:999px; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--border), var(--card) 15%) 0 2px, color-mix(in srgb, var(--muted), var(--card) 35%) 2px 4px); box-shadow:inset 0 1px 2px color-mix(in srgb, var(--foreground), transparent 86%); }
+    #retirement-machine .form-range::-moz-range-track { height:9px; border-radius:999px; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--border), var(--card) 15%) 0 2px, color-mix(in srgb, var(--muted), var(--card) 35%) 2px 4px); box-shadow:inset 0 1px 2px color-mix(in srgb, var(--foreground), transparent 86%); }
+    #retirement-machine .form-range::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:27px; height:27px; margin-top:-9px; border:2px solid var(--border); border-radius:50%; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--machine-accent), var(--card) 35%) 0 2px, color-mix(in srgb, var(--machine-accent), var(--foreground) 28%) 2px 4px); box-shadow:inset 0 2px 2px color-mix(in srgb, var(--card), transparent 35%), 0 2px 3px color-mix(in srgb, var(--foreground), transparent 72%); }
+    #retirement-machine .form-range::-moz-range-thumb { width:27px; height:27px; border:2px solid var(--border); border-radius:50%; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--machine-accent), var(--card) 35%) 0 2px, color-mix(in srgb, var(--machine-accent), var(--foreground) 28%) 2px 4px); box-shadow:inset 0 2px 2px color-mix(in srgb, var(--card), transparent 35%), 0 2px 3px color-mix(in srgb, var(--foreground), transparent 72%); }
+    #retirement-machine .valve-range { --valve-color:var(--machine-accent); width:42px; height:20px; margin:0; }
+    #retirement-machine .valve-range::-webkit-slider-runnable-track { height:7px; }
+    #retirement-machine .valve-range::-moz-range-track { height:7px; }
+    #retirement-machine .valve-range::-webkit-slider-thumb { width:18px; height:18px; margin-top:-5px; }
+    #retirement-machine .valve-range::-moz-range-thumb { width:18px; height:18px; }
+    #retirement-machine .valve-range::-webkit-slider-thumb { background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--valve-color), var(--card) 28%) 0 2px, color-mix(in srgb, var(--valve-color), var(--foreground) 24%) 2px 4px); border-color:var(--valve-color); box-shadow:inset 0 2px 2px color-mix(in srgb, var(--card), transparent 35%), 0 0 0 2px var(--background), 0 2px 3px color-mix(in srgb, var(--foreground), transparent 72%); }
+    #retirement-machine .valve-range::-moz-range-thumb { background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--valve-color), var(--card) 28%) 0 2px, color-mix(in srgb, var(--valve-color), var(--foreground) 24%) 2px 4px); border-color:var(--valve-color); box-shadow:inset 0 2px 2px color-mix(in srgb, var(--card), transparent 35%), 0 0 0 2px var(--background), 0 2px 3px color-mix(in srgb, var(--foreground), transparent 72%); }
+    #retirement-machine .valve-housing { --valve-color:var(--viz-series-2); }
+    #retirement-machine .valve-food { --valve-color:var(--viz-series-3); }
+    #retirement-machine .valve-transport { --valve-color:var(--viz-series-4); }
+    #retirement-machine .valve-fun { --valve-color:var(--viz-series-5); }
+    #retirement-machine .valve-health { --valve-color:var(--viz-series-6); }
+    #retirement-machine .valve-other { --valve-color:var(--viz-series-1); }
+    #retirement-machine .leak-list { display:grid; gap:7px; margin-top:13px; }
+    #retirement-machine .leak-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid color-mix(in srgb, var(--border), transparent 32%); font-size:.76rem; }
+    #retirement-machine .leak-row:last-child { border-bottom:0; }
+    #retirement-machine .leak-row label { display:flex; align-items:center; gap:7px; color:var(--muted-foreground); }
+    #retirement-machine .leak-row input { accent-color:var(--machine-leak); }
+    #retirement-machine .leak-amount { color:var(--machine-leak); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #retirement-machine .leak-amount-input { width:6rem; color:var(--machine-leak); }
+    #retirement-machine .metric-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:13px; }
+    #retirement-machine .metric-label { display:block; color:var(--muted-foreground); font-size:.7rem; margin-bottom:4px; }
+    #retirement-machine .metric-value { font-size:1.12rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #retirement-machine .metric-value.good { color:var(--machine-good); }
+    #retirement-machine .metric-value.bad { color:var(--destructive); }
+    #retirement-machine .machine-figure { position:relative; border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:12px 0 7px; }
+    #retirement-machine .machine-figure svg { width:100%; height:auto; display:block; overflow:visible; }
+    #retirement-machine .machine-canvas { width:100%; height:560px; display:none; background:var(--background); border:1px solid var(--border); border-radius:10px; touch-action:none; }
+    #retirement-machine.babylon-ready .machine-figure svg { display:none; }
+    #retirement-machine.babylon-ready .machine-canvas { display:block; }
+    #retirement-machine .machine-figure text { fill:var(--foreground); font-family:inherit; font-size:11px; font-weight:500; stroke:var(--background); stroke-width:1.6px; paint-order:stroke; stroke-linejoin:round; }
+    #retirement-machine .machine-figure .muted { fill:var(--foreground); }
+    #retirement-machine .machine-figure .gridline { stroke:var(--border); stroke-width:1; opacity:.65; }
+    #retirement-machine .machine-figure .deck { fill:color-mix(in srgb, var(--muted), var(--background) 18%); stroke:var(--border); stroke-width:1.2; }
+    #retirement-machine .machine-figure .metal { fill:url(#metal-fill); stroke:var(--border); stroke-width:1.2; }
+    #retirement-machine .machine-figure .pipe { fill:none; stroke:url(#metal-fill); stroke-width:19; stroke-linecap:round; stroke-linejoin:round; opacity:.92; }
+    #retirement-machine .machine-figure .flow { fill:none; stroke:url(#water-fill); stroke-width:8; stroke-linecap:round; stroke-linejoin:round; opacity:.9; }
+    #retirement-machine .machine-figure .return-pipe { stroke-width:14; opacity:.78; }
+    #retirement-machine .machine-figure .return-flow { stroke:var(--viz-series-1); stroke-width:6; opacity:.82; }
+    #retirement-machine .machine-figure .leak-return-pipe { stroke-width:13; opacity:.78; }
+    #retirement-machine .machine-figure .leak-return-flow { stroke:var(--machine-leak); stroke-width:6; opacity:.88; }
+    #retirement-machine .machine-figure .category-pipe { stroke-width:15; opacity:.42; }
+    #retirement-machine .machine-figure .category-flow { stroke-width:6; opacity:.82; }
+    #retirement-machine .machine-figure .pipe-housing, #retirement-machine .machine-figure .flow-housing { stroke:var(--viz-series-2); } #retirement-machine .machine-figure .valve-housing { fill:var(--viz-series-2); }
+    #retirement-machine .machine-figure .pipe-food, #retirement-machine .machine-figure .flow-food { stroke:var(--viz-series-3); } #retirement-machine .machine-figure .valve-food { fill:var(--viz-series-3); }
+    #retirement-machine .machine-figure .pipe-transport, #retirement-machine .machine-figure .flow-transport { stroke:var(--viz-series-4); } #retirement-machine .machine-figure .valve-transport { fill:var(--viz-series-4); }
+    #retirement-machine .machine-figure .pipe-fun, #retirement-machine .machine-figure .flow-fun { stroke:var(--viz-series-5); } #retirement-machine .machine-figure .valve-fun { fill:var(--viz-series-5); }
+    #retirement-machine .machine-figure .pipe-health, #retirement-machine .machine-figure .flow-health { stroke:var(--viz-series-6); } #retirement-machine .machine-figure .valve-health { fill:var(--viz-series-6); }
+    #retirement-machine .machine-figure .pipe-other, #retirement-machine .machine-figure .flow-other { stroke:var(--viz-series-1); } #retirement-machine .machine-figure .valve-other { fill:var(--viz-series-1); }
+    #retirement-machine .machine-figure .bucket-body { fill:url(#bucket-fill); stroke:var(--border); stroke-width:1.2; }
+    #retirement-machine .machine-figure .bucket-rim { fill:color-mix(in srgb, var(--card), var(--foreground) 12%); stroke:var(--border); stroke-width:1.2; }
+    #retirement-machine .machine-figure .water { fill:url(#water-fill); stroke:color-mix(in srgb, var(--machine-accent), var(--foreground) 22%); stroke-width:1; }
+    #retirement-machine .machine-figure .water-highlight { fill:none; stroke:var(--card); stroke-width:2; stroke-linecap:round; opacity:.34; }
+    #retirement-machine .machine-figure .water-label { fill:var(--card-foreground); stroke:var(--background); stroke-width:3px; paint-order:stroke; stroke-linejoin:round; font-weight:500; }
+    #retirement-machine .machine-figure .water-value { fill:var(--card-foreground); stroke:var(--background); stroke-width:2.4px; paint-order:stroke; stroke-linejoin:round; }
+    #retirement-machine .machine-figure .leak { fill:none; stroke:url(#leak-fill); stroke-width:7; stroke-linecap:round; stroke-linejoin:round; }
+    #retirement-machine .machine-figure .junction { fill:var(--machine-leak); stroke:var(--background); stroke-width:2; }
+    #retirement-machine .machine-figure .control-junction { fill:var(--machine-accent); stroke:var(--background); stroke-width:2; }
+    #retirement-machine .machine-figure .leak-drop { fill:url(#leak-fill); stroke:var(--machine-leak); stroke-width:1; }
+    #retirement-machine .machine-figure .leak-label { fill:var(--foreground); stroke:var(--background); stroke-width:2.4px; paint-order:stroke; stroke-linejoin:round; }
+    #retirement-machine .machine-figure .handle { fill:none; stroke:var(--border); stroke-width:4; opacity:.85; }
+    #retirement-machine .machine-figure .physical-part { filter:drop-shadow(0 4px 3px color-mix(in srgb, var(--foreground), transparent 82%)); }
+    #retirement-machine .machine-figure .balance-line { fill:none; stroke:var(--machine-accent); stroke-width:2.5; }
+    #retirement-machine .machine-figure .balance-area { fill:var(--machine-accent); opacity:.09; }
+    #retirement-machine .machine-figure .flow { stroke-dasharray:12 13; animation:water-travel var(--flow-duration) linear infinite; }
+    #retirement-machine .machine-figure .flow.fast { animation-duration:calc(var(--flow-duration) * .72); }
+    #retirement-machine .machine-figure .return-flow { animation-duration:calc(var(--flow-duration) * 1.15); }
+    #retirement-machine.simulation-paused .machine-figure .flow { animation-play-state:paused; }
+    @keyframes water-travel { from { stroke-dashoffset:0; } to { stroke-dashoffset:-50; } }
+    @media (prefers-reduced-motion: reduce) { #retirement-machine .machine-figure .flow { animation:none; } }
+    #retirement-machine .budget { margin-top:12px; }
+    #retirement-machine .budget-row { display:grid; grid-template-columns:88px 1fr 72px; align-items:center; gap:8px; margin:7px 0; font-size:.74rem; }
+    #retirement-machine .budget-row .track { height:7px; background:color-mix(in srgb, var(--muted), var(--background) 25%); overflow:hidden; border-radius:99px; }
+    #retirement-machine .budget-row .bar { height:100%; background:var(--viz-series-3); border-radius:99px; }
+    #retirement-machine .budget-row .amt { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted-foreground); }
+    #retirement-machine .retire-copy { margin-top:12px; color:var(--muted-foreground); font-size:.75rem; line-height:1.4; }
+    #retirement-machine .ai-helper { margin-top:16px; padding:13px; border:1px solid color-mix(in srgb, var(--machine-accent), var(--border) 62%); border-left:3px solid var(--machine-accent); border-radius:9px; background:color-mix(in srgb, var(--machine-accent), var(--background) 95%); box-shadow:0 4px 12px color-mix(in srgb, var(--foreground), transparent 94%); }
+    #retirement-machine .ai-helper .section-title { padding-bottom:7px; border-bottom:1px solid color-mix(in srgb, var(--machine-accent), var(--border) 72%); }
+    #retirement-machine .ai-helper-intro { margin-top:7px; color:var(--muted-foreground); font-size:.72rem; line-height:1.4; }
+    #retirement-machine .ai-helper-warning { margin-top:8px; padding:8px; border-left:3px solid var(--machine-warn); background:color-mix(in srgb, var(--machine-warn), transparent 90%); color:var(--muted-foreground); font-size:.68rem; line-height:1.4; }
+    #retirement-machine .ai-helper-warning strong { color:var(--foreground); }
+    #retirement-machine .ai-helper-form { display:flex; gap:7px; align-items:center; margin-top:9px; }
+    #retirement-machine .ai-helper-form .form-control { min-width:0; flex:1; }
+    #retirement-machine .ai-helper-form .btn { flex:0 0 auto; }
+    #retirement-machine .ai-helper-examples { margin-top:6px; color:var(--muted-foreground); font-size:.65rem; line-height:1.35; }
+    #retirement-machine .ai-helper-answer { margin-top:9px; padding:9px; border:1px solid color-mix(in srgb, var(--border), transparent 24%); border-radius:7px; background:color-mix(in srgb, var(--background), var(--card) 38%); color:var(--foreground); font-size:.72rem; line-height:1.45; }
+    #retirement-machine .ai-helper-answer a { color:var(--machine-accent); }
+    #retirement-machine .retire-copy strong { color:var(--foreground); font-weight:500; }
+    #retirement-machine .safety-warning { margin-top:8px; color:var(--destructive); font-size:.75rem; line-height:1.4; }
+    #retirement-machine .safety-note { margin-top:12px; padding:10px 12px; border-left:3px solid var(--yellow); color:var(--muted-foreground); font-size:.72rem; line-height:1.45; }
+    #retirement-machine .safety-note strong { color:var(--foreground); font-weight:500; }
+    #retirement-machine .safety-note a { color:var(--primary); }
+    #retirement-machine .start-panel { margin:0 0 16px; }
+    #retirement-machine .start-panel h2 { margin:0; font-size:1.05rem; font-weight:500; }
+    #retirement-machine .start-intro { margin-top:5px; color:var(--muted-foreground); font-size:.78rem; line-height:1.4; }
+    #retirement-machine .welcome-panel { max-width:760px; margin:0 auto 18px; padding:32px 24px; text-align:center; background:linear-gradient(145deg, color-mix(in srgb, var(--card), var(--background) 8%), var(--background)); border:1px solid var(--border); border-radius:14px; box-shadow:0 10px 25px color-mix(in srgb, var(--foreground), transparent 92%); }
+    #retirement-machine .welcome-panel h2 { font-size:2rem; font-weight:500; letter-spacing:-.03em; }
+    #retirement-machine .welcome-panel p { max-width:510px; margin:8px auto 0; color:var(--muted-foreground); font-size:.86rem; line-height:1.5; }
+    #retirement-machine .welcome-actions { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:22px; }
+    #retirement-machine .star-start { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:9px 18px; font-size:.9rem; }
+    #retirement-machine .star-start .star { color:var(--yellow); font-size:1.2rem; line-height:1; text-shadow:0 1px 2px color-mix(in srgb, var(--foreground), transparent 70%); }
+    #retirement-machine .tutorial-panel { max-width:820px; margin:0 auto 18px; padding:20px; border:1px solid var(--border); border-radius:12px; background:var(--card); }
+    #retirement-machine .tutorial-panel h2 { margin:0; font-size:1.15rem; font-weight:500; }
+    #retirement-machine .tutorial-intro { margin-top:5px; color:var(--muted-foreground); font-size:.78rem; line-height:1.4; }
+    #retirement-machine .tutorial-demo { margin-top:16px; padding:13px; border:1px solid color-mix(in srgb, var(--machine-accent), var(--border) 58%); border-radius:10px; background:color-mix(in srgb, var(--machine-accent), var(--background) 95%); }
+    #retirement-machine .tutorial-demo-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    #retirement-machine .tutorial-demo-head h3 { margin:0; font-size:.88rem; font-weight:500; }
+    #retirement-machine .tutorial-demo-head p { margin-top:4px; color:var(--muted-foreground); font-size:.7rem; line-height:1.4; }
+    #retirement-machine .tutorial-demo-status { color:var(--machine-accent); font-size:.68rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    #retirement-machine .tutorial-demo-machine { margin-top:12px; padding:12px 9px 10px; border:1px solid color-mix(in srgb, var(--border), transparent 18%); border-radius:8px; background:color-mix(in srgb, var(--background), var(--card) 28%); }
+    #retirement-machine .tutorial-demo-main { display:grid; grid-template-columns:minmax(62px,1fr) 20px minmax(62px,1.1fr) 20px minmax(62px,1fr) 20px minmax(62px,1.1fr); align-items:center; gap:7px; }
+    #retirement-machine .tutorial-demo-pool { --demo-color:var(--machine-accent); position:relative; min-width:0; min-height:70px; padding:9px 7px 8px; overflow:hidden; border:1px solid color-mix(in srgb, var(--demo-color), var(--border) 50%); border-radius:8px; background:color-mix(in srgb, var(--demo-color), var(--background) 92%); }
+    #retirement-machine .tutorial-demo-pool::after { content:""; position:absolute; z-index:0; left:0; right:0; bottom:0; height:var(--demo-fill,10%); background:color-mix(in srgb, var(--demo-color), transparent 70%); transition:height .35s ease; }
+    #retirement-machine .tutorial-demo-pool > * { position:relative; z-index:1; display:block; }
+    #retirement-machine .tutorial-demo-pool.income { --demo-color:var(--viz-series-1); }
+    #retirement-machine .tutorial-demo-pool.spendable { --demo-color:var(--viz-series-3); }
+    #retirement-machine .tutorial-demo-pool.savings { --demo-color:var(--viz-series-4); }
+    #retirement-machine .tutorial-demo-pool.retirement { --demo-color:var(--viz-series-5); }
+    #retirement-machine .tutorial-demo-pool span { color:var(--muted-foreground); font-size:.64rem; }
+    #retirement-machine .tutorial-demo-pool strong { margin-top:4px; font-size:.84rem; font-weight:500; font-variant-numeric:tabular-nums; }
+    #retirement-machine .tutorial-demo-pipe { position:relative; height:9px; overflow:hidden; border-radius:99px; background:color-mix(in srgb, var(--border), var(--card) 28%); box-shadow:inset 0 1px 2px color-mix(in srgb, var(--foreground), transparent 80%); }
+    #retirement-machine .tutorial-demo-pipe::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg, color-mix(in srgb, var(--machine-accent), var(--card) 20%) 0 7px, transparent 7px 14px); opacity:.15; transform:translateX(-14px); }
+    #retirement-machine .tutorial-demo-pipe.is-active::after { opacity:.9; animation:tutorial-flow 1s linear infinite; }
+    #retirement-machine .tutorial-demo-pipe.leak::after { background:repeating-linear-gradient(90deg, color-mix(in srgb, var(--machine-leak), var(--card) 18%) 0 7px, transparent 7px 14px); }
+    @keyframes tutorial-flow { to { transform:translateX(0); } }
+    #retirement-machine .tutorial-demo-branches { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:12px; }
+    #retirement-machine .tutorial-demo-branch { --demo-color:var(--viz-series-2); min-width:0; padding:7px; border-top:3px solid var(--demo-color); border-radius:6px; background:color-mix(in srgb, var(--demo-color), var(--background) 94%); }
+    #retirement-machine .tutorial-demo-branch:nth-child(2) { --demo-color:var(--viz-series-3); }
+    #retirement-machine .tutorial-demo-branch:nth-child(3) { --demo-color:var(--viz-series-6); }
+    #retirement-machine .tutorial-demo-branch:nth-child(4) { --demo-color:var(--machine-leak); }
+    #retirement-machine .tutorial-demo-branch span { display:block; color:var(--muted-foreground); font-size:.62rem; }
+    #retirement-machine .tutorial-demo-branch strong { display:block; margin-top:3px; font-size:.76rem; font-weight:500; font-variant-numeric:tabular-nums; }
+    #retirement-machine .tutorial-demo-meter { height:5px; margin-top:6px; overflow:hidden; border-radius:99px; background:color-mix(in srgb, var(--muted), var(--background) 25%); }
+    #retirement-machine .tutorial-demo-meter i { display:block; width:0; height:100%; border-radius:inherit; background:var(--demo-color); transition:width .35s ease; }
+    #retirement-machine .tutorial-demo-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-top:10px; }
+    #retirement-machine .tutorial-demo-controls .btn { min-height:30px; }
+    #retirement-machine .tutorial-demo-time { margin-left:auto; color:var(--muted-foreground); font-size:.68rem; font-variant-numeric:tabular-nums; }
+    #retirement-machine .tutorial-demo-explanation { min-height:2.7em; margin-top:9px; color:var(--muted-foreground); font-size:.72rem; line-height:1.45; }
+    #retirement-machine .tutorial-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:16px; }
+    #retirement-machine .tutorial-step { padding:11px; border:1px solid color-mix(in srgb, var(--border), transparent 22%); border-radius:8px; background:color-mix(in srgb, var(--background), var(--card) 35%); }
+    #retirement-machine .tutorial-step h3 { margin:0 0 4px; font-size:.8rem; font-weight:500; }
+    #retirement-machine .tutorial-step p { color:var(--muted-foreground); font-size:.72rem; line-height:1.45; }
+    #retirement-machine .tutorial-close { display:block; margin:16px auto 0; }
+    #retirement-machine .start-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:end; margin-top:14px; }
+    #retirement-machine .start-form .control { display:grid; gap:5px; }
+    #retirement-machine .start-form .control > span { color:var(--muted-foreground); font-size:.78rem; }
+    #retirement-machine .start-form .direct-input { width:100%; text-align:left; }
+    #retirement-machine .start-form .btn { align-self:end; }
+    #retirement-machine .start-error { grid-column:1 / -1; color:var(--destructive); font-size:.75rem; }
+    #retirement-machine .debug-panel > summary { cursor:pointer; color:var(--muted-foreground); font-size:.8rem; font-weight:500; padding:7px 0; }
+    #retirement-machine .debug-panel[open] > summary { color:var(--foreground); margin-bottom:10px; }
+    #retirement-machine .timeline-panel { position:relative; margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:10px; background:color-mix(in srgb, var(--card), var(--background) 28%); }
+    #retirement-machine .timeline-panel .section-title { margin-bottom:7px; }
+    #retirement-machine .timeline-player { margin-top:2px; padding:10px; border:1px solid color-mix(in srgb, var(--border), transparent 18%); border-radius:8px; background:color-mix(in srgb, var(--background), var(--card) 34%); }
+    #retirement-machine .timeline-screen { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:9px 10px; border-radius:6px; background:color-mix(in srgb, var(--foreground), var(--background) 91%); }
+    #retirement-machine .timeline-screen-kicker { color:var(--muted-foreground); font-size:.62rem; letter-spacing:.08em; }
+    #retirement-machine .timeline-screen strong { font-size:1rem; font-weight:500; font-variant-numeric:tabular-nums; }
+    #retirement-machine .timeline-screen span:last-child { color:var(--muted-foreground); font-size:.7rem; font-variant-numeric:tabular-nums; }
+    #retirement-machine .timeline-controls { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:9px; }
+    #retirement-machine .timeline-controls .btn { min-height:32px; }
+    #retirement-machine .timeline-pause { min-width:74px; }
+    #retirement-machine .timeline-speed-group { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+    #retirement-machine .timeline-speed-label { color:var(--muted-foreground); font-size:.68rem; }
+    #retirement-machine .timeline-speed[aria-pressed="true"] { color:var(--machine-accent); border-color:var(--machine-accent); }
+    #retirement-machine .timeline-timecode { margin-left:auto; color:var(--muted-foreground); font-size:.7rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #retirement-machine .timeline-track { position:relative; height:34px; margin:14px 5px 0; }
+    #retirement-machine .timeline-track::before { content:""; position:absolute; left:0; right:0; top:15px; height:5px; border-radius:99px; background:color-mix(in srgb, var(--muted), var(--background) 20%); }
+    #retirement-machine .timeline-progress { position:absolute; left:0; top:15px; height:5px; width:0; border-radius:99px; background:var(--machine-accent); transition:width .25s linear; }
+    #retirement-machine .timeline-playhead { position:absolute; top:8px; left:0; width:18px; height:18px; border:2px solid var(--machine-accent); border-radius:50%; background:var(--card); transform:translateX(-50%); transition:left .25s linear,transform .12s ease; }
+    #retirement-machine .timeline-track.scrubbing .timeline-playhead { transform:translateX(-50%) scale(1.2); }
+    #retirement-machine .timeline-scrub-preview { position:absolute; top:-22px; left:0; transform:translateX(-50%); padding:3px 7px; border-radius:6px; background:var(--foreground); color:var(--background); font-size:.64rem; font-variant-numeric:tabular-nums; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .12s ease,left .08s linear; }
+    #retirement-machine .timeline-track.scrubbing .timeline-scrub-preview { opacity:1; }
+    #retirement-machine .timeline-event-marker { position:absolute; top:7px; width:10px; height:10px; border:2px solid var(--machine-leak); border-radius:50%; background:var(--card); transform:translateX(-50%); }
+    #retirement-machine .timeline-events { display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:7px; color:var(--muted-foreground); font-size:.66rem; }
+    #retirement-machine .timeline-events span { display:inline-flex; align-items:center; gap:4px; }
+    #retirement-machine .timeline-events i { width:7px; height:7px; border-radius:50%; background:var(--machine-leak); }
+    #retirement-machine .machine-figure .svg-leak-marker { cursor:pointer; }
+    #retirement-machine .machine-figure .svg-leak-panel { fill:color-mix(in srgb, var(--machine-leak), var(--background) 82%); stroke:var(--machine-leak); stroke-width:2; filter:drop-shadow(0 3px 2px color-mix(in srgb, var(--foreground), transparent 78%)); }
+    #retirement-machine .machine-figure .svg-leak-title, #retirement-machine .machine-figure .svg-leak-copy { fill:var(--foreground); stroke:var(--background); paint-order:stroke; stroke-linejoin:round; font-weight:500; }
+    #retirement-machine .machine-figure .svg-leak-title { font-size:10px; stroke-width:2px; }
+    #retirement-machine .machine-figure .svg-leak-copy { font-size:8px; stroke-width:1.5px; }
+    #retirement-machine .machine-figure .svg-leak-drop { fill:var(--machine-leak); stroke:var(--background); stroke-width:1.5; animation:svg-leak-pulse .9s ease-in-out infinite; }
+    @keyframes svg-leak-pulse { 0%,100% { opacity:.72; transform:translateY(0); } 50% { opacity:1; transform:translateY(4px); } }
+    #retirement-machine .timeline-scale { display:flex; justify-content:space-between; gap:10px; color:var(--muted-foreground); font-size:.7rem; font-variant-numeric:tabular-nums; }
+    #retirement-machine .timeline-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:11px; }
+    #retirement-machine .timeline-stat { min-width:0; padding:8px; border:1px solid color-mix(in srgb, var(--border), transparent 25%); border-radius:7px; background:color-mix(in srgb, var(--background), var(--card) 35%); }
+    #retirement-machine .timeline-stat-label, #retirement-machine .timeline-stat-note { display:block; color:var(--muted-foreground); font-size:.66rem; }
+    #retirement-machine .timeline-stat-value { display:block; margin-top:3px; font-size:.9rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #retirement-machine .timeline-final { margin-top:10px; padding-top:9px; border-top:1px solid color-mix(in srgb, var(--border), transparent 25%); color:var(--muted-foreground); font-size:.72rem; line-height:1.4; }
+    #retirement-machine .timeline-summary-toggle { min-height:30px; font-size:.7rem; }
+    #retirement-machine .timeline-replay { min-width:72px; }
+    #retirement-machine .timeline-replay-status { color:var(--machine-accent); font-size:.68rem; font-weight:500; white-space:nowrap; }
+    #retirement-machine .timeline-track { cursor:ew-resize; touch-action:none; user-select:none; }
+    #retirement-machine .timeline-track:focus-visible { outline:2px solid var(--machine-accent); outline-offset:4px; }
+    #retirement-machine.replay-mode .replay-locked { opacity:.68; }
+    #retirement-machine .simulation-end-screen { position:absolute; z-index:8; top:14px; right:14px; width:min(440px,calc(100% - 28px)); max-height:min(680px,calc(100vh - 150px)); overflow:auto; margin:0; padding:13px; border:1px solid color-mix(in srgb, var(--machine-accent), var(--border) 50%); border-radius:10px; background:color-mix(in srgb, var(--card), var(--background) 8%); box-shadow:0 16px 36px color-mix(in srgb, var(--foreground), transparent 78%), 0 0 0 1px color-mix(in srgb, var(--machine-accent), transparent 72%); backdrop-filter:blur(9px); }
+    #retirement-machine .end-screen-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; cursor:grab; user-select:none; touch-action:none; }
+    #retirement-machine .simulation-end-screen.dragging .end-screen-head { cursor:grabbing; }
+    #retirement-machine .end-screen-head h3 { margin:0; font-size:.92rem; font-weight:500; }
+    #retirement-machine .end-screen-head p { margin-top:4px; color:var(--muted-foreground); font-size:.7rem; line-height:1.4; }
+    #retirement-machine .end-screen-actions { display:flex; align-items:center; gap:8px; }
+    #retirement-machine .end-screen-close { min-height:28px; padding:4px 8px; font-size:.68rem; }
+    #retirement-machine .end-screen-badge { color:var(--machine-good); font-size:.68rem; white-space:nowrap; }
+    #retirement-machine .end-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:11px; }
+    #retirement-machine .end-summary-item { min-width:0; padding:8px; border:1px solid color-mix(in srgb, var(--border), transparent 25%); border-radius:7px; background:color-mix(in srgb, var(--background), var(--card) 35%); }
+    #retirement-machine .end-summary-item span, #retirement-machine .end-summary-item small { display:block; color:var(--muted-foreground); font-size:.64rem; }
+    #retirement-machine .end-summary-item strong { display:block; margin:3px 0; font-size:.88rem; font-weight:500; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #retirement-machine .end-plan { margin-top:11px; padding-top:10px; border-top:1px solid color-mix(in srgb, var(--border), transparent 25%); }
+    #retirement-machine .end-plan h4 { margin:0 0 6px; font-size:.78rem; font-weight:500; }
+    #retirement-machine .end-plan-list { display:grid; gap:5px; }
+    #retirement-machine .end-plan-row { display:flex; justify-content:space-between; gap:10px; color:var(--muted-foreground); font-size:.7rem; }
+    #retirement-machine .end-plan-row strong { color:var(--foreground); font-weight:500; font-variant-numeric:tabular-nums; text-align:right; }
+    #retirement-machine .end-screen-warning { margin-top:11px; padding:9px; border-left:3px solid var(--machine-warn); background:color-mix(in srgb, var(--machine-warn), transparent 90%); color:var(--muted-foreground); font-size:.68rem; line-height:1.45; }
+    #retirement-machine .end-screen-warning strong { color:var(--foreground); font-weight:500; }
+    #retirement-machine .leak-helper { margin:-3px 0 5px; color:var(--muted-foreground); font-size:.68rem; line-height:1.35; }
+    #retirement-machine .planned-item-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(92px,.75fr) minmax(105px,.8fr); gap:8px; margin-top:7px; }
+    #retirement-machine .planned-item-grid label { display:grid; gap:4px; color:var(--muted-foreground); font-size:.68rem; }
+    #retirement-machine .planned-item-grid input, #retirement-machine .planned-item-grid select { width:100%; min-width:0; }
+    #retirement-machine .planned-item-status { margin-top:7px; color:var(--muted-foreground); font-size:.68rem; line-height:1.35; }
+    #retirement-machine .machine-footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:12px; color:var(--muted-foreground); font-size:.72rem; }
+    #retirement-machine .machine-footer button { font-size:.72rem; }
+    #retirement-machine .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media (max-width: 820px) { #retirement-machine .machine-grid { grid-template-columns:1fr 1fr; } #retirement-machine .machine-section.center { grid-column:1 / -1; grid-row:1; } }
+    @media (max-width: 560px) { #retirement-machine .machine-header { display:block; } #retirement-machine .status { margin-top:8px; } #retirement-machine .machine-grid { display:block; } #retirement-machine .machine-section { margin-top:18px; } #retirement-machine .machine-section.center { margin-top:0; } #retirement-machine .metric-grid { grid-template-columns:1fr 1fr; } #retirement-machine .metric-grid .card:last-child { grid-column:1 / -1; } #retirement-machine .timeline-stats { grid-template-columns:1fr 1fr; } #retirement-machine .end-summary-grid { grid-template-columns:1fr 1fr; } #retirement-machine .simulation-end-screen { top:8px; right:8px; left:8px; width:auto; max-height:72vh; } #retirement-machine .planned-item-grid { grid-template-columns:1fr 1fr; } #retirement-machine .planned-item-grid label:first-child { grid-column:1 / -1; } #retirement-machine .tutorial-demo-main { grid-template-columns:1fr; gap:5px; } #retirement-machine .tutorial-demo-pipe { width:9px; height:18px; margin:0 auto; } #retirement-machine .tutorial-demo-pipe::after { background:repeating-linear-gradient(0deg, color-mix(in srgb, var(--machine-accent), var(--card) 20%) 0 7px, transparent 7px 14px); transform:translateY(14px); } #retirement-machine .tutorial-demo-pipe.is-active::after { animation-name:tutorial-flow-vertical; } #retirement-machine .tutorial-demo-branches { grid-template-columns:1fr 1fr; } #retirement-machine .tutorial-demo-time { margin-left:0; } }
+    @keyframes tutorial-flow-vertical { to { transform:translateY(0); } }
+    /* Modern soft-surface pass: rounded panels, layered color, and quieter controls. */
+    #retirement-machine { --machine-accent:var(--viz-series-5); --machine-leak:var(--viz-series-2); --machine-good:var(--green); --machine-warn:var(--yellow); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:-.005em; background:linear-gradient(145deg,color-mix(in srgb,var(--background),var(--machine-accent) 7%),var(--background) 58%,color-mix(in srgb,var(--background),var(--viz-series-6) 6%)); border:1px solid color-mix(in srgb,var(--machine-accent),var(--border) 68%); border-radius:28px; padding:clamp(16px,2.4vw,28px); box-shadow:0 22px 60px color-mix(in srgb,var(--foreground),transparent 91%),inset 0 1px 0 color-mix(in srgb,var(--card),var(--foreground) 22%); overflow:hidden; }
+    #retirement-machine .machine-header { margin-bottom:22px; padding:2px 6px 17px; border-bottom:1px solid color-mix(in srgb,var(--border),transparent 34%); }
+    #retirement-machine h1 { font-size:clamp(1.45rem,2.2vw,1.8rem); font-weight:650; letter-spacing:-.035em; }
+    #retirement-machine .machine-kicker { color:color-mix(in srgb,var(--machine-accent),var(--muted-foreground) 45%); font-size:.8rem; }
+    #retirement-machine .status { padding:7px 11px; border:1px solid color-mix(in srgb,var(--machine-good),var(--border) 62%); border-radius:999px; background:color-mix(in srgb,var(--machine-good),var(--background) 92%); box-shadow:0 3px 10px color-mix(in srgb,var(--machine-good),transparent 92%); }
+    #retirement-machine .machine-grid { gap:20px; }
+    #retirement-machine .machine-grid > .machine-section { padding:16px; border:1px solid color-mix(in srgb,var(--border),transparent 22%); border-radius:20px; background:color-mix(in srgb,var(--card),var(--background) 22%); box-shadow:0 10px 28px color-mix(in srgb,var(--foreground),transparent 95%); }
+    #retirement-machine .machine-grid > .machine-section.center { padding:14px; background:color-mix(in srgb,var(--background),var(--card) 18%); }
+    #retirement-machine .section-title { color:var(--foreground); letter-spacing:.01em; }
+    #retirement-machine .section-note { color:color-mix(in srgb,var(--machine-accent),var(--muted-foreground) 45%); }
+    #retirement-machine .card { border:1px solid color-mix(in srgb,var(--machine-accent),var(--border) 72%); border-radius:16px; background:linear-gradient(145deg,color-mix(in srgb,var(--card),var(--machine-accent) 8%),color-mix(in srgb,var(--card),var(--background) 22%)); box-shadow:0 8px 20px color-mix(in srgb,var(--foreground),transparent 94%),inset 0 1px 0 color-mix(in srgb,var(--card),var(--foreground) 25%); }
+    #retirement-machine .metric-grid { gap:11px; margin-bottom:14px; }
+    #retirement-machine .metric-value { font-size:1.18rem; font-weight:600; letter-spacing:-.02em; }
+    #retirement-machine .direct-input, #retirement-machine .form-control, #retirement-machine select { border:1px solid color-mix(in srgb,var(--machine-accent),var(--border) 66%); border-radius:11px; background:color-mix(in srgb,var(--background),var(--card) 54%); color:var(--foreground); box-shadow:inset 0 1px 2px color-mix(in srgb,var(--foreground),transparent 94%),0 1px 0 color-mix(in srgb,var(--card),var(--foreground) 15%); transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease; }
+    #retirement-machine .direct-input:focus, #retirement-machine .form-control:focus, #retirement-machine select:focus { outline:none; border-color:var(--machine-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--machine-accent),transparent 78%),inset 0 1px 2px color-mix(in srgb,var(--foreground),transparent 94%); }
+    #retirement-machine .btn { border:1px solid color-mix(in srgb,var(--border),var(--machine-accent) 34%); border-radius:999px; transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease; }
+    #retirement-machine .btn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 7px 16px color-mix(in srgb,var(--foreground),transparent 89%); }
+    #retirement-machine .btn-primary { background:linear-gradient(135deg,color-mix(in srgb,var(--machine-accent),var(--card) 12%),color-mix(in srgb,var(--machine-accent),var(--viz-series-1) 28%)); border-color:color-mix(in srgb,var(--machine-accent),var(--border) 30%); color:var(--card-foreground); box-shadow:0 6px 14px color-mix(in srgb,var(--machine-accent),transparent 78%); }
+    #retirement-machine .btn-ghost { background:color-mix(in srgb,var(--background),var(--card) 44%); }
+    #retirement-machine .form-range { background:linear-gradient(90deg,color-mix(in srgb,var(--machine-accent),var(--background) 72%),color-mix(in srgb,var(--viz-series-6),var(--background) 78%)); border-color:color-mix(in srgb,var(--machine-accent),var(--border) 54%); box-shadow:inset 0 2px 5px color-mix(in srgb,var(--foreground),transparent 88%),0 2px 0 color-mix(in srgb,var(--card),var(--foreground) 12%); }
+    #retirement-machine .form-range::-webkit-slider-thumb, #retirement-machine .form-range::-moz-range-thumb { border-color:color-mix(in srgb,var(--machine-accent),var(--border) 30%); box-shadow:inset 0 2px 3px color-mix(in srgb,var(--card),transparent 28%),0 3px 7px color-mix(in srgb,var(--foreground),transparent 78%); }
+    #retirement-machine .debug-panel { padding:4px 2px 0; }
+    #retirement-machine .debug-panel > summary { margin:-4px -2px 10px; padding:10px 12px; border:1px solid color-mix(in srgb,var(--border),transparent 25%); border-radius:12px; background:color-mix(in srgb,var(--machine-accent),var(--background) 94%); transition:background .18s ease,color .18s ease; }
+    #retirement-machine .debug-panel > summary:hover { background:color-mix(in srgb,var(--machine-accent),var(--background) 88%); color:var(--foreground); }
+    #retirement-machine .machine-figure { padding:14px 0 9px; border:1px solid color-mix(in srgb,var(--machine-accent),var(--border) 72%); border-radius:20px; background:radial-gradient(circle at 50% 12%,color-mix(in srgb,var(--machine-accent),transparent 93%),transparent 50%),color-mix(in srgb,var(--background),var(--card) 20%); box-shadow:inset 0 1px 0 color-mix(in srgb,var(--card),var(--foreground) 22%),0 12px 28px color-mix(in srgb,var(--foreground),transparent 95%); overflow:hidden; }
+    #retirement-machine .machine-canvas { border:0; border-radius:17px; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--machine-accent),var(--border) 76%); }
+    #retirement-machine .timeline-panel { margin-top:16px; padding:14px; border:1px solid color-mix(in srgb,var(--machine-accent),var(--border) 72%); border-radius:18px; background:linear-gradient(145deg,color-mix(in srgb,var(--card),var(--machine-accent) 5%),color-mix(in srgb,var(--background),var(--card) 28%)); box-shadow:0 10px 24px color-mix(in srgb,var(--foreground),transparent 95%); }
+    #retirement-machine .timeline-player { padding:11px; border-color:color-mix(in srgb,var(--machine-accent),var(--border) 76%); border-radius:14px; background:color-mix(in srgb,var(--background),var(--card) 42%); }
+    #retirement-machine .timeline-screen { padding:10px 12px; border-radius:11px; background:linear-gradient(135deg,color-mix(in srgb,var(--machine-accent),var(--background) 88%),color-mix(in srgb,var(--viz-series-6),var(--background) 92%)); }
+    #retirement-machine .timeline-stat { padding:10px; border-radius:13px; border-color:color-mix(in srgb,var(--machine-accent),var(--border) 76%); background:color-mix(in srgb,var(--background),var(--card) 44%); }
+    #retirement-machine .ai-helper { padding:15px; border-radius:18px; background:linear-gradient(145deg,color-mix(in srgb,var(--machine-accent),var(--background) 93%),color-mix(in srgb,var(--viz-series-6),var(--background) 95%)); box-shadow:0 12px 25px color-mix(in srgb,var(--machine-accent),transparent 91%),inset 0 1px 0 color-mix(in srgb,var(--card),var(--foreground) 22%); }
+    #retirement-machine .ai-helper-answer, #retirement-machine .ai-helper-warning { border-radius:12px; }
+    #retirement-machine .welcome-panel, #retirement-machine .tutorial-panel { border-radius:22px; border-color:color-mix(in srgb,var(--machine-accent),var(--border) 70%); box-shadow:0 18px 42px color-mix(in srgb,var(--foreground),transparent 92%),inset 0 1px 0 color-mix(in srgb,var(--card),var(--foreground) 22%); }
+    #retirement-machine .welcome-panel { background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--machine-accent),transparent 87%),transparent 48%),linear-gradient(145deg,color-mix(in srgb,var(--card),var(--machine-accent) 9%),var(--background)); }
+    #retirement-machine .tutorial-demo, #retirement-machine .tutorial-demo-machine { border-radius:15px; }
+    #retirement-machine .tutorial-demo-pool, #retirement-machine .tutorial-demo-branch, #retirement-machine .tutorial-step { border-radius:12px; }
+    #retirement-machine .simulation-end-screen { border-radius:18px; background:linear-gradient(145deg,color-mix(in srgb,var(--card),var(--machine-accent) 8%),color-mix(in srgb,var(--background),var(--card) 18%)); box-shadow:0 20px 48px color-mix(in srgb,var(--foreground),transparent 76%),0 0 0 1px color-mix(in srgb,var(--machine-accent),transparent 70%),inset 0 1px 0 color-mix(in srgb,var(--card),var(--foreground) 22%); }
+    #retirement-machine .end-summary-item { border-radius:12px; }
+    #retirement-machine .planned-item-status, #retirement-machine .safety-note { padding:9px 11px; border-radius:11px; background:color-mix(in srgb,var(--machine-accent),var(--background) 95%); }
+    #retirement-machine .safety-note { border:1px solid color-mix(in srgb,var(--yellow),var(--border) 65%); border-left:3px solid var(--yellow); }
+    #retirement-machine .machine-grid { grid-template-columns:minmax(0,.72fr) minmax(0,1.84fr) minmax(0,.78fr); }
+    #retirement-machine .machine-grid > .machine-section, #retirement-machine .metric-grid, #retirement-machine .metric-grid .card { min-width:0; }
+    #retirement-machine .metric-grid .card { padding:13px 14px; }
+    #retirement-machine .metric-label { max-width:100%; line-height:1.2; overflow-wrap:anywhere; }
+    #retirement-machine .metric-value { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+    @media (max-width:1100px) and (min-width:561px) { #retirement-machine .machine-grid { grid-template-columns:1fr 1fr; } #retirement-machine .machine-section.center { grid-column:1 / -1; grid-row:1; } }
+  </style>
+
+  <div class="machine-header">
+    <div>
+      <h1>Money Machine Now</h1>
+      <p class="machine-kicker">Tune the valves. Watch today’s cash become tomorrow’s retirement.</p>
+    </div>
+    <div class="status" aria-live="polite"><span id="status-dot" class="status-dot"></span><span id="status-text">Machine running</span></div>
+  </div>
+
+  <section id="welcome-panel" class="welcome-panel" aria-labelledby="welcome-title">
+    <h2 id="welcome-title">Money Machine Now</h2>
+    <p>Build a personal cash-flow machine, test your spending choices, and see how today’s money could support retirement.</p>
+    <div class="welcome-actions">
+      <button id="welcome-start" class="btn btn-primary star-start" type="button"><span class="star" aria-hidden="true">★</span> Start</button>
+      <button id="welcome-tutorial" class="btn btn-ghost" type="button">Tutorial</button>
+    </div>
+  </section>
+
+  <section id="tutorial-panel" class="tutorial-panel" aria-labelledby="tutorial-title" hidden>
+    <h2 id="tutorial-title">How Money Machine Now works</h2>
+    <p class="tutorial-intro">Run the small example below to see the same flow you will use in the full machine. It is an estimate, not financial advice.</p>
+    <div class="tutorial-demo" aria-labelledby="tutorial-demo-title">
+      <div class="tutorial-demo-head">
+        <div><h3 id="tutorial-demo-title">Example simulation: one year of cash flow</h3><p>Income enters, spending branches open, leaks interrupt the flow, and the remainder builds savings and retirement.</p></div>
+        <span id="tutorial-demo-status" class="tutorial-demo-status">Paused at start</span>
+      </div>
+      <div class="tutorial-demo-machine" role="img" aria-label="Animated example showing income flowing through spendable cash into spending categories, savings, and retirement reserve">
+        <div class="tutorial-demo-main">
+          <div class="tutorial-demo-pool income"><span>Income</span><strong id="tutorial-demo-income">$6.2k</strong></div>
+          <span id="tutorial-demo-pipe-income" class="tutorial-demo-pipe"></span>
+          <div class="tutorial-demo-pool spendable"><span>Spendable cash</span><strong id="tutorial-demo-spendable">$0</strong></div>
+          <span id="tutorial-demo-pipe-save" class="tutorial-demo-pipe"></span>
+          <div class="tutorial-demo-pool savings"><span>Savings</span><strong id="tutorial-demo-savings">$0</strong></div>
+          <span id="tutorial-demo-pipe-retire" class="tutorial-demo-pipe"></span>
+          <div class="tutorial-demo-pool retirement"><span>Retirement reserve</span><strong id="tutorial-demo-retirement">$0</strong></div>
+        </div>
+        <div class="tutorial-demo-branches">
+          <div class="tutorial-demo-branch"><span>Needs</span><strong id="tutorial-demo-needs">$0</strong><div class="tutorial-demo-meter"><i id="tutorial-demo-needs-meter"></i></div></div>
+          <div class="tutorial-demo-branch"><span>Wants</span><strong id="tutorial-demo-wants">$0</strong><div class="tutorial-demo-meter"><i id="tutorial-demo-wants-meter"></i></div></div>
+          <div class="tutorial-demo-branch"><span>Buffer</span><strong id="tutorial-demo-buffer">$0</strong><div class="tutorial-demo-meter"><i id="tutorial-demo-buffer-meter"></i></div></div>
+          <div class="tutorial-demo-branch"><span>Sudden leak</span><strong id="tutorial-demo-leak">$0</strong><div class="tutorial-demo-meter"><i id="tutorial-demo-leak-meter"></i></div></div>
+        </div>
+      </div>
+      <div class="tutorial-demo-controls">
+        <button id="tutorial-demo-play" class="btn btn-primary" type="button">Play example</button>
+        <button id="tutorial-demo-step" class="btn btn-ghost" type="button">Next moment</button>
+        <button id="tutorial-demo-reset" class="btn btn-ghost" type="button">Reset example</button>
+        <span id="tutorial-demo-time" class="tutorial-demo-time">Start / 12 moments</span>
+      </div>
+      <p id="tutorial-demo-explanation" class="tutorial-demo-explanation" aria-live="polite">Press Play example or Next moment. The example starts with the paycheck waiting at the income pool.</p>
+    </div>
+    <div class="tutorial-grid">
+      <div class="tutorial-step"><h3>1. Start with five answers</h3><p>Press Start, enter your gross monthly income, currency, retirement goal, current age, and desired retirement age, then begin the simulation.</p></div>
+      <div class="tutorial-step"><h3>2. Adjust the machine</h3><p>Open Debug controls to edit age, retirement age, tax, spending amounts, optional flows, leaks, and a named wants/buffer item with its own cost. Gross income can be changed up to three times per simulation for events such as changing jobs.</p></div>
+      <div class="tutorial-step"><h3>3. Read the pipes and pools</h3><p>Colored balls show money moving through each route. At higher income, the balls become continuous colored water streams. Drag the model to rotate and use the wheel to zoom.</p></div>
+      <div class="tutorial-step"><h3>4. Play the forecast</h3><p>The forecast starts paused and moves forward only. Resume it, choose a playback speed from 0.5x to 3x, or use Replay for a read-only YouTube-style timeline you can drag to inspect each month and leak.</p></div>
+      <div class="tutorial-step"><h3>5. Watch for leaks</h3><p>Sudden leaks represent irregular shocks such as an insurance renewal, an investment dip, or moving homes and buying a car. Their timing is randomized with reasonable spacing, and you can change the event amounts.</p></div>
+      <div class="tutorial-step"><h3>6. Ask the money helper</h3><p>Use the live helper for questions about this machine, budgeting, retirement, and general investment concepts. It refuses unrelated requests and reminds you to double-check important information.</p></div>
+      <div class="tutorial-step"><h3>7. Check the retirement year</h3><p>Let the one-way timeline play to the end to see total retirement reserve, cash buffer, invested amount, goal coverage, and a starter savings plan together. The summary sits over the model and can be dragged by its header.</p></div>
+    </div>
+    <button id="tutorial-back" class="btn btn-ghost tutorial-close" type="button">Back</button>
+  </section>
+
+  <section id="start-panel" class="card start-panel" aria-labelledby="start-title" hidden>
+    <h2 id="start-title">Start your money simulation</h2>
+      <p class="start-intro">Answer five questions first. The machine will use your answers to build the starting scenario.</p>
+    <form id="start-form" class="start-form" onsubmit="return window.startMoneyMachine(event)">
+      <label class="control"><span>What is your gross monthly income?</span><input id="start-income" class="form-control direct-input" type="number" min="0" step="1" value="6200" required></label>
+      <label class="control"><span>Which currency should the machine use?</span><select id="currency" class="form-select" aria-label="Display currency"><option value="USD">US dollar (USD)</option><option value="EUR">Euro (EUR)</option><option value="CNY">Chinese yuan (CNY)</option><option value="JPY">Japanese yen (JPY)</option><option value="INR">Indian rupee (INR)</option><option value="GBP">British pound (GBP)</option><option value="KRW">South Korean won (KRW)</option><option value="BRL">Brazilian real (BRL)</option><option value="CAD">Canadian dollar (CAD)</option><option value="AUD">Australian dollar (AUD)</option><option value="MXN">Mexican peso (MXN)</option><option value="RUB">Russian ruble (RUB)</option><option value="IDR">Indonesian rupiah (IDR)</option><option value="TRY">Turkish lira (TRY)</option><option value="SAR">Saudi riyal (SAR)</option><option value="CHF">Swiss franc (CHF)</option><option value="PLN">Polish zloty (PLN)</option><option value="SEK">Swedish krona (SEK)</option><option value="NOK">Norwegian krone (NOK)</option><option value="DKK">Danish krone (DKK)</option><option value="ZAR">South African rand (ZAR)</option><option value="THB">Thai baht (THB)</option><option value="VND">Vietnamese dong (VND)</option><option value="PHP">Philippine peso (PHP)</option><option value="PKR">Pakistani rupee (PKR)</option><option value="BDT">Bangladeshi taka (BDT)</option><option value="NGN">Nigerian naira (NGN)</option><option value="AED">UAE dirham (AED)</option><option value="HKD">Hong Kong dollar (HKD)</option><option value="SGD">Singapore dollar (SGD)</option><option value="NZD">New Zealand dollar (NZD)</option></select></label>
+      <label class="control"><span>What retirement savings goal should the machine aim for?</span><input id="start-goal" class="form-control direct-input" type="number" min="0" step="1000" value="500000" required></label>
+        <label class="control"><span>What is your current age?</span><input id="start-age" class="form-control direct-input" type="number" min="0" max="100" step="1" value="32" required></label>
+        <label class="control"><span>What age do you want to retire?</span><input id="start-retire" class="form-control direct-input" type="number" min="1" max="100" step="1" value="65" required></label>
+      <button id="survey-back" class="btn btn-ghost" type="button">Back</button>
+      <button id="start-simulation" class="btn btn-primary" type="button" onclick="return window.startMoneyMachine(event)">Start simulation</button>
+      <div id="start-error" class="start-error" role="alert" hidden></div>
+    </form>
+  </section>
+
+  <div id="machine-grid" class="machine-grid" hidden>
+    <section class="machine-section" aria-label="Inputs and spending levers">
+      <details id="debug-panel" class="debug-panel">
+        <summary>Debug controls</summary>
+        <div class="section-title">Inputs <span class="section-note">per month</span></div>
+        <div class="controls">
+          <label class="control"><span class="control-head"><span>Gross monthly income</span><input id="income-number" class="form-control direct-input" type="number" min="0" step="1" value="6200" aria-label="Gross monthly income exact value"></span><span id="income-edit-status" class="control-note" role="status" aria-live="polite">3 income changes remaining</span></label>
+          <label class="control"><span class="control-head"><span>Current age</span><input id="age-number" class="form-control direct-input" type="number" min="0" max="100" step="1" value="32" aria-label="Current age exact value"></span></label>
+          <label class="control"><span class="control-head"><span>Retire at</span><input id="retire-number" class="form-control direct-input" type="number" min="0" max="100" step="1" value="65" aria-label="Retirement age exact value"></span></label>
+          <label class="control"><span class="control-head"><span>Retirement goal</span><input id="goal-number" class="form-control direct-input" type="number" min="1" step="1000" value="500000" aria-label="Retirement savings goal exact value"></span></label>
+          <label class="control"><span class="control-head"><span>Tax rate <span class="section-note">estimate</span></span><span class="value"><input id="tax-number" class="form-control direct-input" type="number" min="0" max="60" step="0.1" value="20" aria-label="Estimated tax rate exact value">%</span></span><input id="tax" class="form-range" type="range" min="0" max="60" step="0.1" value="20" aria-label="Estimated tax rate"></label>
+        </div>
+        <div class="section-title" style="margin-top:17px">Spending levers <span class="section-note">monthly</span></div>
+        <div id="spend-controls" class="controls"></div>
+        <div class="section-title" style="margin-top:17px">Sudden leaks <span class="section-note">one-time events</span></div>
+        <p class="leak-helper">These are large, irregular payments - not monthly spending. Their months are randomized at the start of each simulation, with reasonable spacing between events.</p>
+        <div class="leak-list">
+          <label class="leak-row"><span><input id="insurance" type="checkbox" checked> Insurance renewal</span><input id="insurance-amount" class="form-control direct-input leak-amount-input" type="number" min="0" step="50" value="1200" aria-label="One-time insurance renewal amount"></label>
+          <label class="leak-row"><span><input id="investments" type="checkbox" checked> Investment dip</span><input id="investments-amount" class="form-control direct-input leak-amount-input" type="number" min="0" step="50" value="2400" aria-label="One-time investment dip amount"></label>
+          <label class="leak-row"><span><input id="purchase" type="checkbox" checked> Move / new car</span><input id="purchase-amount" class="form-control direct-input leak-amount-input" type="number" min="0" step="50" value="3000" aria-label="One-time move or new car amount"></label>
+        </div>
+        <div class="section-title" style="margin-top:17px">Planned one-time item <span class="section-note">wants / buffer</span></div>
+        <p class="leak-helper">Add something specific, such as a car or move. It is charged at month 12 from spendable cash first; if that runs out, the model draws from retirement reserve.</p>
+        <div class="planned-item-grid">
+          <label>Item name<input id="planned-item-name" class="form-control" type="text" maxlength="80" placeholder="e.g. replacement car" aria-label="Planned item name"></label>
+          <label>Cost<input id="planned-item-cost" class="form-control" type="number" min="0" step="50" value="0" aria-label="Planned item cost"></label>
+          <label>Use plan bucket<select id="planned-item-bucket" class="form-control" aria-label="Planned item bucket"><option value="wants">Wants</option><option value="buffer">Buffer</option></select></label>
+        </div>
+        <p id="planned-item-status" class="planned-item-status" role="status" aria-live="polite">No planned item added.</p>
+      </details>
+    </section>
+
+    <section class="machine-section center" aria-label="Cash flow simulation">
+      <div class="metric-grid">
+        <div class="card"><span class="metric-label">Monthly savings</span><span id="savings-value" class="metric-value good"></span></div>
+        <div class="card"><span class="metric-label">Disposable income</span><span id="disposable-value" class="metric-value"></span></div>
+        <div class="card"><span class="metric-label">Retirement pot</span><span id="retirement-value" class="metric-value good"></span></div>
+      </div>
+      <div class="machine-figure">
+        <canvas id="machine-canvas" class="machine-canvas" aria-label="Three-dimensional Phillips-style cash-flow machine"></canvas>
+        <svg id="machine-svg" viewBox="0 0 900 820" role="img" aria-labelledby="machine-title machine-desc">
+          <title id="machine-title">Cash flow machine</title>
+          <desc id="machine-desc">A Phillips Machine inspired hydraulic layout: a high income reservoir feeds a central spending tank, branches through category tanks, and collects in a lower retirement reserve. The lower line shows projected cash balance until retirement.</desc>
+          <defs>
+            <linearGradient id="metal-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--card-foreground);stop-opacity:.45"></stop><stop offset=".45" style="stop-color:var(--card);stop-opacity:.9"></stop><stop offset="1" style="stop-color:var(--border);stop-opacity:1"></stop></linearGradient>
+            <linearGradient id="bucket-fill" x1="0" x2="1" y1="0" y2="1"><stop offset="0" style="stop-color:var(--card);stop-opacity:.96"></stop><stop offset=".55" style="stop-color:var(--muted);stop-opacity:.9"></stop><stop offset="1" style="stop-color:var(--border);stop-opacity:.9"></stop></linearGradient>
+            <linearGradient id="water-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--machine-accent);stop-opacity:.56"></stop><stop offset=".45" style="stop-color:var(--viz-series-1);stop-opacity:.9"></stop><stop offset="1" style="stop-color:var(--machine-accent);stop-opacity:.66"></stop></linearGradient>
+            <linearGradient id="leak-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--machine-leak);stop-opacity:.92"></stop><stop offset="1" style="stop-color:var(--destructive);stop-opacity:.82"></stop></linearGradient>
+          </defs>
+          <g transform="translate(24 14) scale(1.38 1.25)">
+          <rect x="10" y="10" width="620" height="500" rx="18" class="deck"></rect>
+          <text x="28" y="31" class="muted">PHILLIPS-STYLE HYDRAULIC CASH-FLOW BOARD</text>
+          <g class="physical-part">
+          <path d="M45 66 V154 Q80 169 115 154 V66 Z" class="bucket-body"></path><ellipse cx="80" cy="66" rx="35" ry="10" class="bucket-rim"></ellipse><path id="water-income" d="M48 69 Q80 57 112 69 V148 Q80 162 48 148 Z" class="water"></path><path d="M58 74 Q80 65 102 74" class="water-highlight"></path><path d="M40 66 Q36 43 57 33 Q80 22 103 33 Q124 43 120 66" class="handle"></path><text x="80" y="105" text-anchor="middle" class="water-label">after-tax income</text><text id="svg-income" x="80" y="123" text-anchor="middle" class="water-value"></text>
+          </g>
+          <path id="pipe-main" d="M115 112 H190 V157 H225" class="pipe"></path><path id="flow-main" d="M115 112 H190 V157 H225" class="flow fast"></path>
+          <text x="160" y="84" text-anchor="middle" class="muted">income valve</text><foreignObject x="130" y="90" width="62" height="28"><input xmlns="http://www.w3.org/1999/xhtml" id="income" class="form-range valve-range" type="range" min="1800" max="16000" step="100" value="6200" aria-label="Monthly income valve"></foreignObject>
+          <g class="physical-part">
+            <path d="M225 137 H390 V224 Q307 246 225 224 Z" class="bucket-body"></path><ellipse cx="307" cy="137" rx="82" ry="12" class="bucket-rim"></ellipse><path id="water-spend" d="M230 140 Q307 125 385 140 V218 Q307 237 230 218 Z" class="water"></path><path d="M250 148 Q307 135 364 148" class="water-highlight"></path><text x="307" y="176" text-anchor="middle" class="water-label">spendable cash</text><text id="svg-spend" x="307" y="197" text-anchor="middle" class="water-value"></text>
+          </g>
+          <path d="M390 180 H520 M485 180 V105" class="pipe"></path><path id="flow-save" d="M390 180 H520 M485 180 V105" class="flow fast"></path>
+          <text x="220" y="220" class="muted">six branches from spending pool</text>
+          <path d="M230 224 V242 H90 V400" class="pipe category-pipe pipe-housing"></path><path id="flow-housing" d="M230 224 V242 H90 V400" class="flow category-flow flow-housing"></path>
+          <path d="M260 224 V266 H140 V400" class="pipe category-pipe pipe-food"></path><path id="flow-food" d="M260 224 V266 H140 V400" class="flow category-flow flow-food"></path>
+          <path d="M290 224 V290 H190 V400" class="pipe category-pipe pipe-transport"></path><path id="flow-transport" d="M290 224 V290 H190 V400" class="flow category-flow flow-transport"></path>
+          <path d="M320 224 V314 H240 V400" class="pipe category-pipe pipe-fun"></path><path id="flow-fun" d="M320 224 V314 H240 V400" class="flow category-flow flow-fun"></path>
+          <path d="M350 224 V338 H290 V400" class="pipe category-pipe pipe-health"></path><path id="flow-health" d="M350 224 V338 H290 V400" class="flow category-flow flow-health"></path>
+          <path d="M380 224 V362 H340 V400" class="pipe category-pipe pipe-other"></path><path id="flow-other" d="M380 224 V362 H340 V400" class="flow category-flow flow-other"></path>
+          <circle cx="90" cy="242" r="6" class="bucket-rim"></circle><circle cx="140" cy="266" r="6" class="bucket-rim"></circle><circle cx="190" cy="290" r="6" class="bucket-rim"></circle><circle cx="240" cy="314" r="6" class="bucket-rim"></circle><circle cx="290" cy="338" r="6" class="bucket-rim"></circle><circle cx="340" cy="362" r="6" class="bucket-rim"></circle>
+          <text x="115" y="232" text-anchor="middle" class="muted valve-housing">home</text><foreignObject x="90" y="234" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="housing" class="form-range valve-range valve-housing" type="range" min="0" max="5000" step="50" value="1900" aria-label="Housing spending valve"></foreignObject>
+          <text x="165" y="256" text-anchor="middle" class="muted valve-food">food</text><foreignObject x="140" y="258" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="food" class="form-range valve-range valve-food" type="range" min="0" max="2500" step="25" value="650" aria-label="Food spending valve"></foreignObject>
+          <text x="215" y="280" text-anchor="middle" class="muted valve-transport">move</text><foreignObject x="190" y="282" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="transport" class="form-range valve-range valve-transport" type="range" min="0" max="1800" step="20" value="420" aria-label="Transport spending valve"></foreignObject>
+          <text x="265" y="304" text-anchor="middle" class="muted valve-fun">fun</text><foreignObject x="240" y="306" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="fun" class="form-range valve-range valve-fun" type="range" min="0" max="2000" step="20" value="360" aria-label="Fun spending valve"></foreignObject>
+          <text x="315" y="328" text-anchor="middle" class="muted valve-health">health</text><foreignObject x="290" y="330" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="health" class="form-range valve-range valve-health" type="range" min="0" max="1600" step="20" value="240" aria-label="Health spending valve"></foreignObject>
+          <text x="365" y="352" text-anchor="middle" class="muted valve-other">other</text><foreignObject x="340" y="354" width="50" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="other" class="form-range valve-range valve-other" type="range" min="0" max="2000" step="20" value="280" aria-label="Other spending valve"></foreignObject>
+          <path id="leak-insurance" d="M225 182 H205 V286" class="leak"></path><path id="leak-investments" d="M278 224 V286" class="leak"></path><path id="leak-purchase" d="M390 182 H410 V286" class="leak"></path><path d="M205 286 V320 M278 286 V320 M410 286 V320" class="leak"></path><circle cx="205" cy="286" r="6" class="leak-drop"></circle><circle cx="278" cy="286" r="6" class="leak-drop"></circle><circle cx="410" cy="286" r="6" class="leak-drop"></circle>
+          <text x="205" y="305" text-anchor="middle" class="leak-label">insure</text><text x="278" y="305" text-anchor="middle" class="leak-label">dip</text><text x="410" y="305" text-anchor="middle" class="leak-label">buy</text>
+          <path d="M190 319 Q355 332 520 319 L516 339 Q355 354 194 339 Z" class="metal"></path><text x="355" y="333" text-anchor="middle" class="muted">sudden leaks · from spendable cash</text><text x="535" y="338" text-anchor="middle" class="muted">annual load</text><text id="svg-leaks" x="535" y="356" text-anchor="middle" class="muted"></text>
+          <g id="svg-leak-marker" class="svg-leak-marker" role="button" tabindex="0" aria-label="Fix active leak" style="display:none"><rect x="250" y="236" width="122" height="38" rx="7" class="svg-leak-panel"></rect><circle cx="266" cy="248" r="5" class="svg-leak-drop"></circle><text id="svg-leak-marker-title" x="310" y="250" text-anchor="middle" class="svg-leak-title">LEAK DETECTED</text><text id="svg-leak-marker-copy" x="310" y="264" text-anchor="middle" class="svg-leak-copy">CLICK TO FIX</text></g>
+          <path d="M390 339 V180" class="pipe leak-return-pipe"></path><path d="M390 339 V180" class="flow leak-return-flow"></path><circle cx="390" cy="339" r="6" class="junction"></circle>
+          <path d="M520 340 H610 V190 H560 V178" class="pipe leak-return-pipe"></path><path d="M520 340 H610 V190 H560 V178" class="flow leak-return-flow"></path><circle cx="520" cy="340" r="6" class="junction"></circle><text x="604" y="207" text-anchor="end" class="muted">leaks feed savings</text>
+          <g class="physical-part">
+            <path d="M450 70 V178 Q515 194 580 178 V70 Z" class="bucket-body"></path><ellipse cx="515" cy="70" rx="65" ry="11" class="bucket-rim"></ellipse><path id="water-savings" d="M455 82 Q515 68 575 82 V169 Q515 185 455 169 Z" class="water"></path><path d="M474 88 Q515 78 556 88" class="water-highlight"></path><path d="M445 70 Q440 45 462 34 Q515 8 568 34 Q590 45 585 70" class="handle"></path><text x="515" y="115" text-anchor="middle" class="water-label">savings</text><text id="svg-save" x="515" y="135" text-anchor="middle" class="water-value"></text><text x="515" y="206" text-anchor="middle" class="muted">saved water falls</text>
+          </g>
+          <path d="M515 194 V330 H555 V365" class="pipe"></path><path d="M515 194 V330 H555 V365" class="flow"></path><path d="M515 254 H610 M515 294 H610" class="pipe"></path><path d="M515 254 H610 M515 294 H610" class="flow"></path><circle cx="515" cy="254" r="6" class="control-junction"></circle><circle cx="515" cy="294" r="6" class="control-junction"></circle>
+          <g class="physical-part">
+            <path d="M435 365 H595 V455 Q515 474 435 455 Z" class="bucket-body"></path><ellipse cx="515" cy="365" rx="80" ry="12" class="bucket-rim"></ellipse><path id="water-retirement" d="M440 369 Q515 353 590 369 V448 Q515 464 440 448 Z" class="water"></path><path d="M465 377 Q515 365 565 377" class="water-highlight"></path><text x="515" y="407" text-anchor="middle" class="water-label">retirement reserve</text><text x="515" y="428" text-anchor="middle" class="water-value">compounds here</text><text x="625" y="258" text-anchor="end" class="muted">age</text><foreignObject x="520" y="242" width="62" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="age" class="form-range valve-range" type="range" min="20" max="60" step="1" value="32" aria-label="Current age valve"></foreignObject><text x="625" y="298" text-anchor="end" class="muted">retire</text><foreignObject x="520" y="282" width="62" height="24"><input xmlns="http://www.w3.org/1999/xhtml" id="retire" class="form-range valve-range" type="range" min="50" max="75" step="1" value="65" aria-label="Retirement age valve"></foreignObject>
+          </g>
+          <path d="M555 365 V392" class="pipe"></path><path d="M555 365 V392" class="flow"></path><path d="M515 455 V438" class="pipe return-pipe"></path><path d="M515 455 V438" class="flow return-flow"></path>
+          <path d="M80 154 V170 H28 V480 H515 V455" class="pipe return-pipe"></path><path id="return-flow" d="M80 154 V170 H28 V480 H515 V455" class="flow return-flow"></path><text x="278" y="500" text-anchor="middle" class="muted">income to retirement feed</text>
+          <g class="physical-part">
+            <path d="M70 400 H160 V453 Q115 465 70 453 Z" class="bucket-body"></path><ellipse cx="115" cy="400" rx="45" ry="8" class="bucket-rim"></ellipse><path id="water-needs" d="M74 404 Q115 395 156 404 V447 Q115 457 74 447 Z" class="water"></path><text x="115" y="427" text-anchor="middle" class="water-label">needs</text>
+            <path d="M170 400 H260 V453 Q215 465 170 453 Z" class="bucket-body"></path><ellipse cx="215" cy="400" rx="45" ry="8" class="bucket-rim"></ellipse><path id="water-wants" d="M174 404 Q215 395 256 404 V447 Q215 457 174 447 Z" class="water"></path><text x="215" y="427" text-anchor="middle" class="water-label">wants</text>
+            <path d="M270 400 H360 V453 Q315 465 270 453 Z" class="bucket-body"></path><ellipse cx="315" cy="400" rx="45" ry="8" class="bucket-rim"></ellipse><path id="water-buffer" d="M274 404 Q315 395 356 404 V447 Q315 457 274 447 Z" class="water"></path><text x="315" y="427" text-anchor="middle" class="water-label">buffer</text>
+          </g>
+          <path id="balance-area" class="balance-area"></path><path id="balance-line" class="balance-line"></path>
+          <text x="32" y="525" class="muted">RESERVE TRAJECTORY</text><text x="32" y="620" class="muted">cash balance</text><text id="svg-balance" x="608" y="620" text-anchor="end" class="muted"></text>
+          <line x1="32" x2="608" y1="595" y2="595" class="gridline"></line>
+          <line id="zero-line" x1="32" x2="608" y1="595" y2="595" stroke="var(--destructive)" stroke-width="1" stroke-dasharray="3 4" opacity=".5"></line>
+          </g>
+        </svg>
+        <span id="model-leak-status" class="sr-only" role="alert" aria-live="assertive"></span>
+        <section id="simulation-end-screen" class="simulation-end-screen" aria-labelledby="end-screen-title" hidden>
+          <div class="end-screen-head" data-drag-handle="true" title="Drag to move this summary"><div><h3 id="end-screen-title">Retirement-year summary</h3><p id="end-screen-copy">Here is what this scenario projects at the end of the timeline.</p></div><div class="end-screen-actions"><span class="end-screen-badge">Forecast complete</span><button id="end-screen-close" class="btn btn-ghost end-screen-close" type="button">Close</button></div></div>
+          <div class="end-summary-grid">
+            <div class="end-summary-item"><span>Projected reserve</span><strong id="end-reserve">$0</strong><small>cash plus invested</small></div>
+            <div class="end-summary-item"><span>Cash buffer</span><strong id="end-cash">$0</strong><small>available cash</small></div>
+            <div class="end-summary-item"><span>Invested</span><strong id="end-invested">$0</strong><small>compounding reserve</small></div>
+            <div class="end-summary-item"><span>Goal coverage</span><strong id="end-goal">0%</strong><small>of your target</small></div>
+          </div>
+          <div class="end-plan"><h4>Illustrative savings plan from these settings</h4><div id="end-plan-list" class="end-plan-list"></div></div>
+          <p id="end-screen-warning" class="end-screen-warning" role="note"><strong>Double-check before acting.</strong> This is an educational projection, not personalized financial, tax, or investment advice. Verify income, taxes, expenses, insurance, fees, inflation, and investment assumptions with trusted sources or a qualified professional.</p>
+        </section>
+      </div>
+      <p id="machine-message" class="retire-copy" aria-live="polite"></p>
+      <section id="timeline-panel" class="timeline-panel" aria-label="Retirement timeline">
+        <div class="section-title"><span>Retirement timeline</span><span id="timeline-position" class="section-note">Age 32 - year 0</span></div>
+        <div class="timeline-player">
+          <div class="timeline-screen" aria-live="polite"><span id="timeline-mode-kicker" class="timeline-screen-kicker">FORECAST PLAYBACK</span><strong id="timeline-year-title">Age 32</strong><span id="timeline-year-caption">Year 0 of 33</span></div>
+          <div class="timeline-controls">
+            <button id="timeline-pause" class="btn btn-primary timeline-pause" type="button">Pause</button><button id="timeline-replay" class="btn btn-ghost timeline-replay" type="button" disabled hidden>Replay</button><button id="timeline-summary-toggle" class="btn btn-ghost timeline-summary-toggle" type="button" hidden aria-controls="simulation-end-screen" aria-expanded="false">View summary</button><span id="timeline-replay-status" class="timeline-replay-status" role="status" aria-live="polite" hidden>Replay mode · inputs locked</span>
+            <div class="timeline-speed-group" role="group" aria-label="Playback speeds"><span class="timeline-speed-label">Speed:</span><button class="btn btn-ghost timeline-speed" type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button class="btn btn-ghost timeline-speed" type="button" data-speed="0.75" aria-pressed="false">0.75x</button><button class="btn btn-ghost timeline-speed" type="button" data-speed="1" aria-pressed="true">1x</button><button class="btn btn-ghost timeline-speed" type="button" data-speed="1.25" aria-pressed="false">1.25x</button><button class="btn btn-ghost timeline-speed" type="button" data-speed="1.5" aria-pressed="false">1.5x</button><button class="btn btn-ghost timeline-speed" type="button" data-speed="1.75" aria-pressed="false">1.75x</button><button class="btn btn-ghost timeline-speed" type="button" data-speed="2" aria-pressed="false">2x</button><button class="btn btn-ghost timeline-speed" type="button" data-speed="2.5" aria-pressed="false">2.5x</button><button class="btn btn-ghost timeline-speed" type="button" data-speed="3" aria-pressed="false">3x</button></div>
+            <span id="timeline-timecode" class="timeline-timecode">Year 0 / 33</span>
+          </div>
+          <div id="timeline-track" class="timeline-track" role="slider" tabindex="0" aria-label="Retirement forecast playback position" aria-valuemin="0" aria-valuemax="33" aria-valuenow="0" aria-valuetext="Age 32, year 0 of 33">
+            <span id="timeline-progress" class="timeline-progress"></span><span id="timeline-playhead" class="timeline-playhead"></span><span id="timeline-scrub-preview" class="timeline-scrub-preview" aria-hidden="true"></span>
+            <span class="timeline-event-marker" data-event-index="0" aria-hidden="true"></span><span class="timeline-event-marker" data-event-index="1" aria-hidden="true"></span><span class="timeline-event-marker" data-event-index="2" aria-hidden="true"></span><span class="timeline-event-marker" data-event-index="3" aria-hidden="true"></span>
+          </div>
+          <div class="timeline-scale"><span id="timeline-start">Age 32</span><span id="timeline-end">Age 65</span></div>
+          <div class="timeline-events" aria-label="Randomized example shocks and planned item"><span data-event-index="0"><i aria-hidden="true"></i>Insurance renewal - randomized</span><span data-event-index="1"><i aria-hidden="true"></i>Investment dip - randomized</span><span data-event-index="2"><i aria-hidden="true"></i>Move / new car - randomized</span><span data-event-index="3"><i aria-hidden="true"></i>Planned item - month 12</span></div>
+        </div>
+        <div class="timeline-stats" aria-live="polite">
+          <div class="timeline-stat"><span id="timeline-stat-heading" class="timeline-stat-label">Total reserve</span><strong id="timeline-total" class="timeline-stat-value">$10,000</strong><span class="timeline-stat-note">at selected year</span></div>
+          <div class="timeline-stat"><span class="timeline-stat-label">Cash buffer</span><strong id="timeline-cash" class="timeline-stat-value">$10,000</strong><span class="timeline-stat-note">available cash</span></div>
+          <div class="timeline-stat"><span class="timeline-stat-label">Invested</span><strong id="timeline-invested" class="timeline-stat-value">$0</strong><span class="timeline-stat-note">compounding reserve</span></div>
+          <div class="timeline-stat"><span class="timeline-stat-label">Goal coverage</span><strong id="timeline-goal" class="timeline-stat-value">2%</strong><span class="timeline-stat-note">of retirement goal</span></div>
+        </div>
+        <p id="timeline-final" class="timeline-final" hidden></p>
+      </section>
+      <div id="safety-warning" class="safety-warning" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="machine-section" aria-label="Generated budget">
+      <div class="section-title">Your budget <span class="section-note">based on the levers</span></div>
+      <div id="budget-list" class="budget"></div>
+      <hr>
+      <div class="section-title">Retirement check</div>
+      <p id="retirement-copy" class="retire-copy"></p>
+      <section id="ai-helper" class="ai-helper" aria-labelledby="ai-helper-title">
+        <div class="section-title"><span id="ai-helper-title">Money Machine AI helper</span><span class="section-note">secure live mode</span></div>
+        <p class="ai-helper-intro">Ask about this model, budgeting, retirement, or general investment concepts. Unrelated requests are refused.</p>
+        <div class="ai-helper-warning" role="note"><strong>Double-check before acting.</strong> This is educational guidance, not personalized financial advice. In live mode, your question and current simulator settings are sent to the configured AI service. Do not enter account numbers, passwords, or other private information.</div>
+        <form id="ai-helper-form" class="ai-helper-form">
+          <label class="sr-only" for="ai-helper-input">Question for the money helper</label>
+          <input id="ai-helper-input" class="form-control" type="text" autocomplete="off" placeholder="Ask about the machine or investing...">
+          <button id="ai-helper-ask" class="btn btn-primary" type="submit">Ask</button>
+        </form>
+        <p class="ai-helper-examples">Try: "What does a sudden leak mean?" or "How should I think about investment risk?"</p>
+        <div id="ai-helper-answer" class="ai-helper-answer" role="status" aria-live="polite">Ask a money or site question to get a live answer.</div>
+      </section>
+    </section>
+  </div>
+  <div id="safety-note" class="safety-note" role="note" hidden><strong>Use with care.</strong> This is an estimate, not financial, tax, legal, medical, or investment advice. Keep housing, food, health, insurance, and emergency cash covered before increasing savings. Use approximate figures only—never enter names, Social Security numbers, passwords, bank or card numbers, or anyone else’s data. Check your app’s privacy policy for who can see saved values and how long they are kept. An AI connected to this tool should stay on topic, refuse harmful requests, and explain uncertainty. For investment basics, see <a href="https://www.investor.gov/introduction-investing" target="_blank" rel="noreferrer">Investor.gov</a>. If this is child-directed or used by someone under 13, review <a href="https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa" target="_blank" rel="noreferrer">COPPA</a>.</div>
+  <div id="machine-footer" class="machine-footer" hidden><span>Unexpected events are randomized with reasonable spacing.</span><button id="reset" type="button" class="btn btn-ghost">Reset simulation</button></div>
+
+  <script src="https://unpkg.com/babylonjs@9.35.0/babylon.js"></script>
+  <script>
+    (() => {
+      const root = document.getElementById('retirement-machine');
+      const ensureTheme = () => {
+        const fallbacks = {
+          '--background':'light-dark(#ffffff,#181818)','--foreground':'light-dark(#181818,#f4f4f5)','--card':'light-dark(#f7f7f8,#292929)','--card-foreground':'light-dark(#181818,#f4f4f5)',
+          '--muted':'light-dark(#e8e8ea,#3a3a3a)','--muted-foreground':'light-dark(#61616b,#b8b8bf)','--border':'light-dark(#d9d9de,#5a5a63)','--primary':'light-dark(#1769aa,#7ab8ff)',
+          '--destructive':'light-dark(#bd2d2d,#ff8c8c)','--green':'light-dark(#278a57,#74d69b)','--yellow':'light-dark(#b87914,#ffd166)','--blue':'light-dark(#2b7bbb,#8cc7ff)',
+          '--orange':'light-dark(#c46a1b,#ffae6d)','--red':'light-dark(#bd2d2d,#ff8c8c)','--purple':'light-dark(#7a56b6,#c7a9ff)',
+          '--viz-series-1':'light-dark(#2b7bbb,#8cc7ff)','--viz-series-2':'light-dark(#d77a22,#ffb36b)','--viz-series-3':'light-dark(#4a9f62,#7bd99a)',
+          '--viz-series-4':'light-dark(#b04e9f,#ef8ed7)','--viz-series-5':'light-dark(#7657c5,#b9a5ff)','--viz-series-6':'light-dark(#2d9f9a,#75ded7)'
+        };
+        const styles=getComputedStyle(root);
+        Object.entries(fallbacks).forEach(([name,value])=>{ if(!styles.getPropertyValue(name).trim()) root.style.setProperty(name,value); });
+      };
+      ensureTheme();
+      const spendData = [
+        ['Housing', 'housing', 1900, 0, 5000, 50],
+        ['Food', 'food', 650, 0, 2500, 25],
+        ['Transport', 'transport', 420, 0, 1800, 20, true],
+        ['Fun', 'fun', 360, 0, 2000, 20, true],
+        ['Health', 'health', 240, 0, 1600, 20],
+        ['Other', 'other', 280, 0, 2000, 20, true]
+      ];
+      const currencyFormats = {
+        USD:{locale:'en-US'}, EUR:{locale:'de-DE'}, CNY:{locale:'zh-CN'}, JPY:{locale:'ja-JP'}, INR:{locale:'en-IN'}, GBP:{locale:'en-GB'}, KRW:{locale:'ko-KR'}, BRL:{locale:'pt-BR'}, CAD:{locale:'en-CA'}, AUD:{locale:'en-AU'}, MXN:{locale:'es-MX'}, RUB:{locale:'ru-RU'}, IDR:{locale:'id-ID'}, TRY:{locale:'tr-TR'}, SAR:{locale:'ar-SA'}, CHF:{locale:'de-CH'}, PLN:{locale:'pl-PL'}, SEK:{locale:'sv-SE'}, NOK:{locale:'nb-NO'}, DKK:{locale:'da-DK'}, ZAR:{locale:'en-ZA'}, THB:{locale:'th-TH'}, VND:{locale:'vi-VN'}, PHP:{locale:'en-PH'}, PKR:{locale:'en-PK'}, BDT:{locale:'en-BD'}, NGN:{locale:'en-NG'}, AED:{locale:'en-AE'}, HKD:{locale:'zh-HK'}, SGD:{locale:'en-SG'}, NZD:{locale:'en-NZ'}
+      };
+      const initial = { income:6200, currency:'USD', goal:500000, tax:20, age:32, retire:65, housing:1900, food:650, transport:420, fun:360, health:240, other:280, transportEnabled:true, funEnabled:true, otherEnabled:true, insurance:true, investments:true, purchase:true, insuranceAmount:1200, investmentsAmount:2400, purchaseAmount:3000, plannedItemName:'', plannedItemCost:0, plannedItemBucket:'wants' };
+      const maxIncomeEdits=3;
+      let simulationStarted=false, simulationFinished=false, timelineYear=0, timelineMonth=0, appStage='welcome', timelinePlaying=false, timelineHasStarted=false, timelineTimer=null, timelineSpeed=1, replayMode=false, timelineScrub=null, leakSchedule=[], leakScheduleKey='', activeLeakId=null, fixedLeakIds=new Set(), endScreenClosed=false, endScreenPosition={x:0,y:0}, endScreenDrag=null, incomeEditCount=0, committedIncome=initial.income;
+      const $ = (id) => document.getElementById(id);
+      const applyEndScreenPosition = () => { const panel=$('simulation-end-screen'); if(panel) panel.style.transform='translate('+endScreenPosition.x+'px,'+endScreenPosition.y+'px)'; };
+      const resetEndScreenPosition = () => { endScreenPosition={x:0,y:0}; applyEndScreenPosition(); };
+      const beginEndScreenDrag = event => { const panel=$('simulation-end-screen'), parent=panel?.parentElement; if(!panel||!parent||event.target.closest('button')) return; const panelRect=panel.getBoundingClientRect(), parentRect=parent.getBoundingClientRect(); endScreenDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,originX:endScreenPosition.x,originY:endScreenPosition.y,baseLeft:panelRect.left-parentRect.left-endScreenPosition.x,baseTop:panelRect.top-parentRect.top-endScreenPosition.y,parentWidth:parentRect.width,parentHeight:parentRect.height,panelWidth:panelRect.width,panelHeight:panelRect.height}; panel.classList.add('dragging'); event.currentTarget.setPointerCapture?.(event.pointerId); event.preventDefault(); };
+      const moveEndScreenDrag = event => { if(!endScreenDrag||event.pointerId!==endScreenDrag.pointerId) return; const drag=endScreenDrag, dx=event.clientX-drag.startX, dy=event.clientY-drag.startY, minX=8-drag.baseLeft, maxX=drag.parentWidth-drag.panelWidth-8-drag.baseLeft, minY=8-drag.baseTop, maxY=drag.parentHeight-drag.panelHeight-8-drag.baseTop; endScreenPosition={x:Math.max(minX,Math.min(maxX,drag.originX+dx)),y:Math.max(minY,Math.min(maxY,drag.originY+dy))}; applyEndScreenPosition(); event.preventDefault(); };
+      const endEndScreenDrag = event => { if(!endScreenDrag||event.pointerId!==endScreenDrag.pointerId) return; const panel=$('simulation-end-screen'); panel?.classList.remove('dragging'); event.currentTarget.releasePointerCapture?.(event.pointerId); endScreenDrag=null; };
+      const applyReplayLock = () => { root.classList.toggle('replay-mode',replayMode); root.querySelectorAll('input,select,textarea,button').forEach(control=>{ const allowed=control.closest('#timeline-panel')||control.id==='end-screen-close'; if(allowed) return; if(replayMode){ if(control.dataset.replayDisabledState===undefined) control.dataset.replayDisabledState=control.disabled?'1':'0'; control.disabled=true; } else if(control.dataset.replayDisabledState!==undefined){ control.disabled=control.dataset.replayDisabledState==='1'; delete control.dataset.replayDisabledState; } }); const status=$('timeline-replay-status'); if(status){ status.hidden=!replayMode; status.textContent=replayMode?'Replay mode · inputs locked':''; } const kicker=$('timeline-mode-kicker'); if(kicker) kicker.textContent=replayMode?'READ-ONLY REPLAY':'FORECAST PLAYBACK'; };
+      const updateTimelinePlaybackUI = () => { const pause=$('timeline-pause'); if (!pause) return; const finished=simulationStarted&&timelineMonth>=timelineYears()*12, leakActive=Boolean(activeLeakId), pausedLabel=timelineHasStarted?'Resume':'Start'; pause.textContent=finished?'Finished':timelinePlaying?'Pause':pausedLabel; pause.disabled=finished; pause.setAttribute('aria-label',finished?'Retirement forecast finished':timelinePlaying?'Pause retirement forecast':pausedLabel+' retirement forecast'); const replay=$('timeline-replay'); if(replay){ const replayAvailable=simulationFinished||replayMode; replay.hidden=!replayAvailable; replay.disabled=!simulationStarted; replay.textContent=replayMode?'Exit replay':'Replay'; replay.setAttribute('aria-label',replayMode?'Exit read-only replay mode':'Replay the full forecast in read-only mode'); } applyReplayLock(); root.classList.toggle('simulation-playing',simulationStarted&&timelinePlaying); root.classList.toggle('simulation-paused',simulationStarted&&!timelinePlaying); root.querySelectorAll('.timeline-speed').forEach(button=>{ const selected=Number(button.dataset.speed)===timelineSpeed; button.setAttribute('aria-pressed',selected?'true':'false'); button.disabled=finished||(!replayMode&&leakActive); }); };
+      const stopTimelinePlayback = () => { timelinePlaying=false; if (timelineTimer!==null) { window.clearInterval(timelineTimer); timelineTimer=null; } updateTimelinePlaybackUI(); };
+      const timelineYears = () => Math.max(1, numberValue('retire')-numberValue('age'));
+      const buildLeakSchedule = (months,s) => {
+        const events=[
+          { id:'insurance', label:'insurance renewal', source:'spendable cash', enabled:s.insurance, amount:s.insuranceAmount },
+          { id:'investments', label:'investment dip', source:'spendable cash', enabled:s.investments, amount:s.investmentsAmount },
+          { id:'purchase', label:'move / new car', source:'spendable cash', enabled:s.purchase, amount:s.purchaseAmount },
+          { id:'planned', label:(s.plannedItemName||'planned item')+' ('+(s.plannedItemBucket||'wants')+')', source:'spendable cash', enabled:Number(s.plannedItemCost)>0, amount:Number(s.plannedItemCost)||0, planned:true }
+        ].filter(event=>event.enabled&&event.amount>0);
+        if(!events.length) return [];
+        const planned=events.filter(event=>event.planned), regular=events.filter(event=>!event.planned);
+        const earliest=Math.min(6,Math.max(1,Math.floor(months*.12))), latest=Math.max(earliest,months-1);
+        const minGap=Math.max(3,Math.min(18,Math.floor((latest-earliest)/Math.max(1,regular.length*2))));
+        let cursor=earliest;
+        const scheduled=planned.map(event=>({...event,month:Math.min(12,months)}));
+        return scheduled.concat(regular.map((event,index)=>{
+          const remaining=regular.length-1-index, latestForEvent=latest-remaining*minGap, upper=Math.max(cursor,latestForEvent);
+          const month=cursor+Math.floor(Math.random()*(upper-cursor+1));
+          cursor=month+minGap;
+          return {...event,month};
+        }));
+      };
+      const scheduleTimelinePlayback = () => { if (timelineTimer!==null) window.clearInterval(timelineTimer); const tick=()=>{ const currentMonths=timelineYears()*12; if (!simulationStarted || timelineMonth>=currentMonths) { stopTimelinePlayback(); return; } if(replayMode&&activeLeakId){ const activeEvent=leakSchedule.find(event=>event.id===activeLeakId); if(activeEvent&&timelineMonth>activeEvent.month){ fixedLeakIds.add(activeEvent.id); activeLeakId=null; } } const nearLeak=Boolean(activeLeakId)||leakSchedule.some(event=>!fixedLeakIds.has(event.id)&&(Math.abs(event.month-timelineMonth)<=6 || (event.month>timelineMonth && event.month-timelineMonth<=12))); const stepMonths=nearLeak?1:12, nextMonth=Math.min(currentMonths,timelineMonth+stepMonths), triggeredLeak=leakSchedule.find(event=>!fixedLeakIds.has(event.id)&&event.month===nextMonth); timelineMonth=nextMonth; timelineYear=timelineMonth/12; if(triggeredLeak) activeLeakId=triggeredLeak.id; render(false); if(timelineMonth>=currentMonths) stopTimelinePlayback(); else { const nextNearLeak=Boolean(activeLeakId)||leakSchedule.some(event=>!fixedLeakIds.has(event.id)&&(Math.abs(event.month-timelineMonth)<=6 || (event.month>timelineMonth && event.month-timelineMonth<=12))); const nextDelay=(nextNearLeak?1000:2000)/timelineSpeed; if (timelineTimer!==null) { window.clearInterval(timelineTimer); timelineTimer=window.setInterval(tick,nextDelay); } } }; const initialNearLeak=leakSchedule.some(event=>!fixedLeakIds.has(event.id)&&(Math.abs(event.month-timelineMonth)<=6 || (event.month>timelineMonth && event.month-timelineMonth<=12))); timelineTimer=window.setInterval(tick,(initialNearLeak?1000:2000)/timelineSpeed); };
+      const startTimelinePlayback = () => { if (!simulationStarted || timelineMonth>=timelineYears()*12) { updateTimelinePlaybackUI(); return; } timelineHasStarted=true; timelinePlaying=true; updateTimelinePlaybackUI(); scheduleTimelinePlayback(); };
+      const toggleTimelinePause = () => { if (!simulationStarted || timelineMonth>=timelineYears()*12) return; if (timelinePlaying) stopTimelinePlayback(); else startTimelinePlayback(); };
+      const setTimelineSpeed = (speed) => { timelineSpeed=Number(speed)||1; if (simulationStarted && timelineMonth<timelineYears()*12) startTimelinePlayback(); else updateTimelinePlaybackUI(); };
+      const syncTimelineEventSelection = () => { const selected=leakSchedule.find(event=>event.month===timelineMonth); activeLeakId=selected?.id||null; if(replayMode) fixedLeakIds=new Set(leakSchedule.filter(event=>event.month<timelineMonth).map(event=>event.id)); return selected; };
+      const updateTimelineScrubPreview = () => { const preview=$('timeline-scrub-preview'), track=$('timeline-track'); if(!preview||!track) return; const total=Math.max(1,timelineYears()*12), position=Math.max(0,Math.min(100,timelineMonth/total*100)), event=leakSchedule.find(item=>item.month===timelineMonth); preview.style.left=position+'%'; preview.textContent=event?'Month '+timelineMonth+' · '+event.label:'Month '+timelineMonth; };
+      const timelineMonthFromPointer = event => { const track=$('timeline-track'); if(!track||!simulationStarted) return; const rect=track.getBoundingClientRect(), ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/Math.max(1,rect.width))), month=Math.round(ratio*timelineYears()*12); timelineMonth=month; timelineYear=month/12; syncTimelineEventSelection(); updateTimelineScrubPreview(); render(false); };
+      const beginTimelineScrub = event => { if(!simulationStarted) return; timelineScrub={pointerId:event.pointerId,wasPlaying:timelinePlaying}; if(timelinePlaying) stopTimelinePlayback(); event.currentTarget.classList.add('scrubbing'); event.currentTarget.setPointerCapture?.(event.pointerId); timelineMonthFromPointer(event); event.preventDefault(); };
+      const moveTimelineScrub = event => { if(!timelineScrub||event.pointerId!==timelineScrub.pointerId) return; timelineMonthFromPointer(event); event.preventDefault(); };
+      const endTimelineScrub = event => { if(!timelineScrub||event.pointerId!==timelineScrub.pointerId) return; const wasPlaying=timelineScrub.wasPlaying; event.currentTarget.classList.remove('scrubbing'); event.currentTarget.releasePointerCapture?.(event.pointerId); timelineScrub=null; if(wasPlaying&&timelineMonth<timelineYears()*12) startTimelinePlayback(); else updateTimelinePlaybackUI(); };
+      const moveTimelineByKey = event => { if(!simulationStarted) return; const total=timelineYears()*12; let month=timelineMonth; if(event.key==='ArrowLeft') month=Math.max(0,month-1); else if(event.key==='ArrowRight') month=Math.min(total,month+1); else if(event.key==='Home') month=0; else if(event.key==='End') month=total; else return; event.preventDefault(); timelineMonth=month; timelineYear=month/12; syncTimelineEventSelection(); updateTimelineScrubPreview(); render(false); };
+      const toggleReplay = () => { if(!simulationStarted) return; if(replayMode){ stopTimelinePlayback(); replayMode=false; activeLeakId=null; fixedLeakIds=new Set(); timelineHasStarted=true; updateTimelinePlaybackUI(); render(false); return; } stopTimelinePlayback(); replayMode=true; timelineMonth=0; timelineYear=0; timelineHasStarted=true; activeLeakId=null; fixedLeakIds=new Set(); endScreenClosed=false; resetEndScreenPosition(); if(babylonMachine&&babylonMachine.resetLeakSpill) babylonMachine.resetLeakSpill(); render(false); startTimelinePlayback(); };
+      const currencyCode = () => { const code=$('currency')?.value; return currencyFormats[code] ? code : 'USD'; };
+      const currencySymbol = () => { const code=currencyCode(), spec=currencyFormats[code], part=new Intl.NumberFormat(spec.locale,{style:'currency',currency:code,currencyDisplay:'narrowSymbol',maximumFractionDigits:0}).formatToParts(0).find(item=>item.type==='currency'); return part?.value||code; };
+      const money = (n) => { const code=currencyCode(), spec=currencyFormats[code]; return new Intl.NumberFormat(spec.locale,{style:'currency',currency:code,maximumFractionDigits:0}).format(Math.round(Math.abs(n))); };
+      const compactMoney = (n, long=false) => {
+        const value = Math.abs(n);
+        if (long) return money(value);
+        const symbol=currencySymbol();
+        if (value >= 1000000) return symbol + (value / 1000000).toFixed(1) + 'M';
+        if (value >= 1000) return symbol + (value / 1000).toFixed(1) + 'k';
+        return money(value);
+      };
+      const updateModelLeak = () => { const event=leakSchedule.find(item=>item.id===activeLeakId), marker=$('svg-leak-marker'), status=$('model-leak-status'); if(marker){ marker.style.display=event?'':'none'; const svgSpot={insurance:'translate(-105 0)',investments:'translate(-32 0)',purchase:'translate(100 0)',planned:'translate(45 24)'}[event?.id]||''; marker.setAttribute('transform',svgSpot); if(event){ const replayCopy=replayMode?'REPLAYING · READ ONLY':'CLICK TO FIX '+money(event.amount); $('svg-leak-marker-title').textContent='LEAK: '+event.label.toUpperCase(); $('svg-leak-marker-copy').textContent=replayCopy; marker.setAttribute('aria-label',replayMode?'Replay leak: '+event.label+', '+money(event.amount):'Fix '+event.label+' leak, '+money(event.amount)); } } if(babylonMachine&&babylonMachine.setLeakMarker) babylonMachine.setLeakMarker(event?(replayMode?{...event,replay:true}:event):null); if(status) status.textContent=event?(replayMode?'Replay leak shown: '+event.label+', '+money(event.amount)+'. Inputs are locked.':'Leak detected in the model: '+event.label+', '+money(event.amount)+'. Click the leaking marker in the machine to fix it.') :''; };
+      const fixActiveLeak = () => { if(replayMode) return; const event=leakSchedule.find(item=>item.id===activeLeakId), wasPlaying=timelinePlaying; if(!event) return; fixedLeakIds.add(event.id); activeLeakId=null; render(false); if(wasPlaying&&simulationStarted&&timelineMonth<timelineYears()*12) startTimelinePlayback(); };
+      const controls = $('spend-controls');
+      spendData.forEach(([label,id,value,min,max,step,optional]) => {
+        const wrap = document.createElement('label'); wrap.className='control';
+        wrap.dataset.flowControl=id;
+        const toggle = optional ? '<input id="'+id+'-enabled" class="optional-toggle" type="checkbox" checked aria-label="Enable '+label+' spending flow">' : '';
+        wrap.innerHTML = '<span class="control-head"><span>'+toggle+label+'</span><input id="'+id+'-number" class="form-control direct-input" type="number" min="0" step="1" value="'+value+'" aria-label="'+label+' exact spending value"></span>';
+        controls.appendChild(wrap);
+      });
+      const setStage = (stage) => { appStage=stage; const simulation=stage==='simulation'; if(!simulation) stopTimelinePlayback(); if(stage==='tutorial') tutorialDemoReset(); else tutorialDemoStop(); $('welcome-panel').hidden=stage!=='welcome'; $('tutorial-panel').hidden=stage!=='tutorial'; $('start-panel').hidden=stage!=='survey'; $('machine-grid').hidden=!simulation; $('safety-note').hidden=!simulation; $('machine-footer').hidden=!simulation; $('status-dot').className='status-dot'; $('status-text').textContent=simulation?'Machine running':'Waiting for your scenario'; if(simulation && babylonMachine && babylonMachine.resize) babylonMachine.resize(); };
+      const setStarted = (started) => { simulationStarted=started; setStage(started?'simulation':'welcome'); };
+      const applyState = (state) => {
+        Object.entries(initial).forEach(([id, fallback]) => { const el=$(id); const direct=$(id+'-number'); if (el) el.type === 'checkbox' ? el.checked = state[id] ?? fallback : el.value = state[id] ?? fallback; if (direct) direct.value = state[id] ?? fallback; });
+        ['transport','fun','other'].forEach(id=>{ const toggle=$(id+'-enabled'); if(toggle) toggle.checked=state[id+'Enabled'] ?? true; });
+        ['insurance','investments','purchase'].forEach(id=>{ const amount=$(id+'-amount'); if(amount) amount.value=state[id+'Amount'] ?? initial[id+'Amount']; });
+        if($('planned-item-name')) $('planned-item-name').value=state.plannedItemName ?? initial.plannedItemName;
+        if($('planned-item-cost')) $('planned-item-cost').value=state.plannedItemCost ?? initial.plannedItemCost;
+        if($('planned-item-bucket')) $('planned-item-bucket').value=state.plannedItemBucket ?? initial.plannedItemBucket;
+        $('start-income').value=state.income ?? initial.income; $('start-goal').value=state.goal ?? initial.goal; $('start-age').value=state.age ?? initial.age; $('start-retire').value=state.retire ?? initial.retire;
+      };
+      // Test mode: keep edits in memory only. A full page refresh always starts
+      // from the welcome screen and the default scenario values below.
+      const load = () => { timelineYear=0; timelineMonth=0; timelineHasStarted=false; simulationFinished=false; replayMode=false; activeLeakId=null; fixedLeakIds=new Set(); leakSchedule=[]; leakScheduleKey=''; incomeEditCount=0; committedIncome=initial.income; applyState(initial); updateIncomeEditStatus(); setStarted(false); };
+      const numberValue = (id) => { const direct=$(id+'-number'); const range=$(id); const raw=direct && direct.value !== '' ? direct.value : range ? range.value : 0; const value=Number(raw); return Number.isFinite(value) ? value : 0; };
+      const leakAmount = (id) => { const input=$(id+'-amount'); const value=Number(input && input.value); return Number.isFinite(value) ? Math.max(0,value) : 0; };
+      const flowEnabled = (id) => { const toggle=$(id+'-enabled'); return toggle ? toggle.checked : true; };
+      const tutorialDemoFrames = [
+        { label:'Start', income:6200, spendable:0, needs:0, wants:0, buffer:0, leak:0, savings:0, retirement:0, note:'Press Play example or Next moment. The example starts with the paycheck waiting at the income pool.' },
+        { label:'Paycheck', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:800, retirement:400, note:'Income enters Spendable Cash. The valves route money to needs, wants, buffer, savings, and retirement.' },
+        { label:'Month 2', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:1600, retirement:800, note:'Needs and wants are regular outflows. The buffer keeps emergency cash available before more money compounds.' },
+        { label:'Month 3', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:2400, retirement:1200, note:'Savings and retirement build gradually from the money left after the selected spending valves.' },
+        { label:'Month 4', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:3200, retirement:1600, note:'A slower stream or smaller valve would send less water to that destination; the model responds to the settings.' },
+        { label:'Month 5', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:4000, retirement:2000, note:'The example keeps the same monthly choices so you can see the pools accumulate over time.' },
+        { label:'Insurance renewal', income:6200, spendable:5000, needs:2100, wants:650, buffer:450, leak:1200, savings:3700, retirement:2400, note:'Month 6 shows a sudden leak: a one-time insurance renewal temporarily drains money from the plan.' },
+        { label:'Month 7', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:4400, retirement:2800, note:'After the leak passes, the normal monthly flow resumes. Leaks are examples, not predictions.' },
+        { label:'Month 8', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:5100, retirement:3200, note:'Use the live machine to change categories, turn optional flows off, and compare the effect on the reserve.' },
+        { label:'Investment dip', income:6200, spendable:3800, needs:2100, wants:650, buffer:450, leak:2400, savings:4400, retirement:3600, note:'Month 9 shows an investment dip as another sudden leak. The model makes the shock visible instead of hiding it.' },
+        { label:'Month 10', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:5200, retirement:4100, note:'The reserve grows again as income continues and the regular valves keep their settings.' },
+        { label:'Move / new car', income:6200, spendable:3200, needs:2100, wants:650, buffer:450, leak:3000, savings:4700, retirement:4500, note:'Month 11 demonstrates a larger purchase. Changing its amount in Debug controls changes the impact.' },
+        { label:'Year-end', income:6200, spendable:6200, needs:2100, wants:650, buffer:450, leak:0, savings:5500, retirement:5000, note:'At the end of the example, compare the savings and retirement pools with the goal. Then start your own scenario.' }
+      ];
+      let tutorialDemoIndex=0, tutorialDemoPlaying=false, tutorialDemoTimer=null;
+      const tutorialDemoMoney = value => value >= 1000 ? '$' + (value / 1000).toFixed(1) + 'k' : '$' + Math.round(value).toLocaleString('en-US');
+      const tutorialDemoRender = () => {
+        const frame=tutorialDemoFrames[tutorialDemoIndex], set=(id,value)=>{ const el=$(id); if(el) el.textContent=tutorialDemoMoney(value); };
+        ['income','spendable','needs','wants','buffer','leak','savings','retirement'].forEach(key=>set('tutorial-demo-'+key,frame[key]));
+        const poolFills={income:92,spendable:Math.max(8,frame.spendable/6200*82),savings:Math.max(8,frame.savings/5500*82),retirement:Math.max(8,frame.retirement/5000*82)};
+        Object.entries(poolFills).forEach(([key,fill])=>{ const el=root.querySelector('.tutorial-demo-pool.'+key); if(el) el.style.setProperty('--demo-fill',Math.min(92,fill)+'%'); });
+        [['needs',frame.needs/2400],['wants',frame.wants/900],['buffer',frame.buffer/700],['leak',frame.leak/3000]].forEach(([key,ratio])=>{ const meter=$('tutorial-demo-'+key+'-meter'); if(meter) meter.style.width=Math.min(100,Math.max(0,ratio*100))+'%'; });
+        [['income',frame.spendable>0],['save',frame.savings>0],['retire',frame.retirement>0]].forEach(([key,active])=>{ const pipe=$('tutorial-demo-pipe-'+key); if(pipe) pipe.classList.toggle('is-active',active); });
+        const status=$('tutorial-demo-status'), time=$('tutorial-demo-time'), explanation=$('tutorial-demo-explanation'), play=$('tutorial-demo-play');
+        if(status) status.textContent=tutorialDemoPlaying?'Playing example':tutorialDemoIndex===0?'Paused at start':tutorialDemoIndex===tutorialDemoFrames.length-1?'Example complete':'Paused at moment '+tutorialDemoIndex;
+        if(time) time.textContent=frame.label+' / '+(tutorialDemoFrames.length-1)+' moments';
+        if(explanation) explanation.textContent=frame.note;
+        if(play){ play.textContent=tutorialDemoPlaying?'Pause example':tutorialDemoIndex===tutorialDemoFrames.length-1?'Play again':'Play example'; play.setAttribute('aria-pressed',tutorialDemoPlaying?'true':'false'); }
+      };
+      const tutorialDemoStop = () => { tutorialDemoPlaying=false; if(tutorialDemoTimer!==null){ window.clearInterval(tutorialDemoTimer); tutorialDemoTimer=null; } tutorialDemoRender(); };
+      const tutorialDemoAdvance = () => { if(tutorialDemoIndex<tutorialDemoFrames.length-1) tutorialDemoIndex+=1; if(tutorialDemoIndex>=tutorialDemoFrames.length-1) tutorialDemoStop(); else tutorialDemoRender(); };
+      const tutorialDemoStart = () => { if(tutorialDemoIndex>=tutorialDemoFrames.length-1) tutorialDemoIndex=0; tutorialDemoPlaying=true; tutorialDemoRender(); if(tutorialDemoTimer!==null) window.clearInterval(tutorialDemoTimer); tutorialDemoTimer=window.setInterval(tutorialDemoAdvance,1000); };
+      const tutorialDemoToggle = () => { if(tutorialDemoPlaying) tutorialDemoStop(); else tutorialDemoStart(); };
+      const tutorialDemoReset = () => { tutorialDemoStop(); tutorialDemoIndex=0; tutorialDemoRender(); };
+      const get = () => ({ started:simulationStarted, income:committedIncome, currency:currencyCode(), goal:numberValue('goal'), tax:numberValue('tax'), age:numberValue('age'), retire:numberValue('retire'), housing:numberValue('housing'), food:numberValue('food'), transport:numberValue('transport'), fun:numberValue('fun'), health:numberValue('health'), other:numberValue('other'), transportEnabled:flowEnabled('transport'), funEnabled:flowEnabled('fun'), otherEnabled:flowEnabled('other'), insurance:$('insurance').checked, investments:$('investments').checked, purchase:$('purchase').checked, insuranceAmount:leakAmount('insurance'), investmentsAmount:leakAmount('investments'), purchaseAmount:leakAmount('purchase'), plannedItemName:$('planned-item-name')?.value.trim()||'', plannedItemCost:Math.max(0,Number($('planned-item-cost')?.value)||0), plannedItemBucket:$('planned-item-bucket')?.value||'wants' });
+      const updateIncomeEditStatus = (message='') => { const status=$('income-edit-status'); if(!status) return; const remaining=Math.max(0,maxIncomeEdits-incomeEditCount); status.textContent=message|| (remaining ? remaining+' income change'+(remaining===1?'':'s')+' remaining' : 'No income changes remaining'); status.classList.toggle('limit-reached',remaining===0); };
+      const commitIncomeEdit = () => { const field=$('income-number'); if(!field) return; const raw=field.value.trim(), next=Number(raw), current=Number(committedIncome); if(!simulationStarted||raw===''||!Number.isFinite(next)||next<0){ field.value=committedIncome; updateIncomeEditStatus(); return; } if(next===current){ updateIncomeEditStatus(); return; } if(incomeEditCount>=maxIncomeEdits){ field.value=committedIncome; updateIncomeEditStatus('No income changes remaining — kept '+money(committedIncome)+'.'); return; } incomeEditCount+=1; committedIncome=next; field.value=next; updateIncomeEditStatus(); render(); };
+      const save = () => {};
+      const askMoneyHelper = async (event) => {
+        event.preventDefault();
+        const input=$('ai-helper-input'), button=$('ai-helper-ask'), answer=$('ai-helper-answer'), question=input.value.trim();
+        if (!question) { answer.textContent='Type a question about the machine, budgeting, retirement, or investing.'; return false; }
+        button.disabled=true; answer.textContent='Thinking...';
+        try {
+          const response=await fetch('/api/ai-helper',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({question,context:get()})});
+          const data=await response.json().catch(()=>({}));
+          if (!response.ok) { const failure=data?.error&&typeof data.error==='object'?data.error:{message:typeof data?.error==='string'?data.error:'The helper could not answer right now.'}; const error=new Error(failure.message); error.fix=failure.fix; throw error; }
+          answer.textContent=typeof data.answer==='string'&&data.answer.trim()?data.answer.trim():'The helper returned an empty answer. Please try again.';
+        } catch (error) {
+          if(error?.fix) console.error('Money helper fix:',error.fix);
+          answer.textContent=error?.fix?error.message:'Live AI is not connected. Start the secure server with node server.mjs, then open http://localhost:8787/.';
+        } finally { button.disabled=false; input.focus(); }
+        return false;
+      };
+      const drawPath = (values, x0, x1, yTop, yBottom, maxValue) => values.map((v,i) => { const x=x0+(x1-x0)*i/(values.length-1); const y=yBottom-(Math.max(0,v)/maxValue)*(yBottom-yTop); return (i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1); }).join(' ');
+      const clamp = (value,min=0,max=1) => Math.max(min, Math.min(max, value));
+      const setTankWater = (id,left,right,fullTop,bottom,ratio) => { const path=$(id); if (!path) return; const r=clamp(ratio); const top=bottom-(bottom-fullTop)*r; const center=(left+right)/2; path.setAttribute('d','M'+left+' '+top.toFixed(1)+' Q'+center+' '+(top-9).toFixed(1)+' '+right+' '+top.toFixed(1)+' V'+bottom+' Q'+center+' '+(bottom+10)+' '+left+' '+bottom+' Z'); };
+      const setSurfaceHighlight = (index,left,right,fullTop,bottom,ratio) => { const highlight=root.querySelectorAll('.water-highlight')[index]; if (!highlight) return; const top=bottom-(bottom-fullTop)*clamp(ratio); highlight.setAttribute('d','M'+(left+10)+' '+(top+6).toFixed(1)+' Q'+((left+right)/2)+' '+(top-2).toFixed(1)+' '+(right-10)+' '+(top+6).toFixed(1)); };
+      let babylonMachine = null;
+      const createBabylonMachine = () => {
+        const B = window.BABYLON, canvas = $('machine-canvas');
+        if (!B || !canvas) return null;
+        const readColor = (token) => {
+          const probe = document.createElement('span'); probe.style.color='var('+token+')'; probe.style.display='none'; root.appendChild(probe);
+          const css = getComputedStyle(probe).color; probe.remove();
+          const match = css.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          return { value:match ? new B.Color3(Number(match[1])/255,Number(match[2])/255,Number(match[3])/255) : new B.Color3(.5,.5,.5), css:css };
+        };
+        const background=readColor('--background'), foreground=readColor('--foreground'), cardForeground=readColor('--card-foreground'), border=readColor('--border'), card=readColor('--card');
+        const series=[null,'--viz-series-1','--viz-series-2','--viz-series-3','--viz-series-4','--viz-series-5','--viz-series-6'].map(token=>token?readColor(token):null);
+        const engine = new B.Engine(canvas,true,{antialias:true,stencil:true,preserveDrawingBuffer:false});
+        const scene = new B.Scene(engine); scene.clearColor=new B.Color4(background.value.r,background.value.g,background.value.b,1); scene.useOrderIndependentTransparency=true; root.classList.add('babylon-ready');
+        const camera = new B.ArcRotateCamera('machine-camera',-Math.PI/2.25,1.08,16.5,new B.Vector3(0,-.3,0),scene); camera.attachControl(canvas,false); camera.lowerRadiusLimit=5.5; camera.upperRadiusLimit=25; camera.wheelDeltaPercentage=.01;
+        const hemi = new B.HemisphericLight('machine-sky',new B.Vector3(0,1,0),scene); hemi.intensity=.85; hemi.diffuse=foreground.value; hemi.groundColor=background.value;
+        const key = new B.DirectionalLight('machine-key',new B.Vector3(-.35,-.8,-.5),scene); key.position=new B.Vector3(3,8,-6); key.intensity=.7; key.diffuse=card.value;
+        const material = (name,color,alpha=1,emissive=0) => { const mat=new B.StandardMaterial(name,scene); mat.diffuseColor=color; mat.alpha=alpha; mat.specularColor=border.value.scale(.35); mat.emissiveColor=color.scale(emissive); mat.backFaceCulling=false; return mat; };
+        const metal=material('machined metal',border.value,.9,.05), glass=material('glass tanks',card.value,.34,.04), water=material('water',series[1].value,.78,.22), returnMat=material('return water',series[1].value,.76,.25);
+        const label = (name,text,pos) => { const labelText=text.replace(/\b\w/g,letter=>letter.toUpperCase()), width=Math.min(6.3,Math.max(3.3,labelText.length*.29+1.2)); const texture=new B.DynamicTexture(name+' texture',{width:768,height:180},scene,true); texture.hasAlpha=true; const ctx=texture.getContext(); ctx.clearRect(0,0,768,180); ctx.globalAlpha=.62; ctx.fillStyle=card.css; ctx.fillRect(0,0,768,180); ctx.globalAlpha=1; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='500 62px Arial'; ctx.lineJoin='round'; ctx.lineWidth=15; ctx.strokeStyle=background.css; ctx.strokeText(labelText,384,92); ctx.fillStyle=cardForeground.css; ctx.fillText(labelText,384,92); texture.update(); const mat=new B.StandardMaterial(name+' label material',scene); mat.diffuseTexture=texture; mat.opacityTexture=texture; mat.emissiveTexture=texture; mat.disableLighting=true; mat.alpha=.9; mat.backFaceCulling=false; const plane=B.MeshBuilder.CreatePlane(name+' label',{width,height:.96},scene); plane.position=pos.add(new B.Vector3(0,.1,-.28)); plane.billboardMode=B.Mesh.BILLBOARDMODE_ALL; plane.material=mat; return plane; };
+        const makeTank = (name,pos,diameter=2.55,height=2.1) => { const body=B.MeshBuilder.CreateCylinder(name+' tank',{diameter,height,tessellation:32},scene); body.position=pos; body.material=glass; const rim=B.MeshBuilder.CreateTorus(name+' rim',{diameter:diameter*.9,thickness:.08,tessellation:32},scene); rim.position=pos.add(new B.Vector3(0,height/2+.02,0)); rim.material=metal; const waterMesh=B.MeshBuilder.CreateCylinder(name+' water',{diameter:diameter*.82,height:1,tessellation:32},scene); waterMesh.material=water; const tank={body,rim,water:waterMesh,baseY:pos.y-height/2+.08,height}; waterMesh.position=new B.Vector3(pos.x,tank.baseY+.08,pos.z); label(name+' label',name,pos.add(new B.Vector3(0,height/2+.5,0))); return tank; };
+        const tanks={income:makeTank('income',new B.Vector3(-6,2.35,0),2.25,2.0),spend:makeTank('spendable cash',new B.Vector3(-1.25,2.25,0),3.15,2.2),savings:makeTank('savings',new B.Vector3(4.15,2.35,0),2.55,2.1),needs:makeTank('needs',new B.Vector3(-4.35,-1.25,0),2.35,2.0),wants:makeTank('wants',new B.Vector3(-1.2,-1.25,0),2.35,2.0),buffer:makeTank('buffer',new B.Vector3(2.0,-1.25,0),2.35,2.0),retirement:makeTank('retirement reserve',new B.Vector3(4.2,-4.0,0),3.15,2.2)};
+        const tube = (name,path,mat,radius=.13) => { const mesh=B.MeshBuilder.CreateTube(name,{path:path,radius,tessellation:16,cap:B.Mesh.CAP_ALL},scene); mesh.material=mat; return mesh; };
+        const pointAt = (path,t) => { const scaled=clamp(t)* (path.length-1), i=Math.min(path.length-2,Math.floor(scaled)), local=scaled-i; return B.Vector3.Lerp(path[i],path[i+1],local); };
+        const particle = (name,path,mat,radius=.16,endHold=.65) => { const mesh=B.MeshBuilder.CreateSphere(name,{diameter:radius*2,segments:12},scene); mesh.material=mat; mesh.position.copyFrom(path[0]); return {mesh,path,progress:Math.random(),speed:1,endHold,hold:0}; };
+        const addStream=(name,path,color)=>({glow:tube(name+' glow',path,material(name+' glow material',color,.24,.38),.21),core:tube(name+' core',path,material(name+' core material',color,.88,.42),.11)});
+        const branchDefs=[['housing',-2.15,-1.2,-4.35,series[2]],['food',-1.95,-.9,-4.35,series[3]],['transport',-1.5,-.45,-1.2,series[4]],['fun',-1.05,0,-1.2,series[5]],['health',-.6,.45,2.0,series[6]],['other',-.15,.9,2.0,series[1]]];
+        const branches={};
+        branchDefs.forEach(([id,startX,z,targetX,color])=>{ if (id==='food'||id==='fun'||id==='other') return; const housing=id==='housing', pipePath=housing?[new B.Vector3(-1.25,1.18,0),new B.Vector3(-1.25,.35,0),new B.Vector3(targetX,.35,0),new B.Vector3(targetX,-.22,0)]:[new B.Vector3(startX,1.18,z),new B.Vector3(startX,.05,z),new B.Vector3(targetX,.05,z),new B.Vector3(targetX,.05,0),new B.Vector3(targetX,-.22,0)], flowPath=[...pipePath,new B.Vector3(targetX,-.68,0),new B.Vector3(targetX,-2.04,0)], stream=addStream(id+' water',pipePath,color.value), flows=Array.from({length:3},(_,i)=>{ const flow=particle(id+' flow '+(i+1),flowPath,material(id+' flow material '+(i+1),color.value,.92,.38),.18,0); flow.progress=(i/3+.04)%1; return flow; }); const pipe=tube(id+' pipe',pipePath,material(id+' pipe material',color.value,.46,.03),.16); branches[id]={pipe,stream,flows,path:flowPath,color}; });
+        const mainPaths=[
+          {name:'income main',path:[new B.Vector3(-4.78,2.35,0),new B.Vector3(-2.72,2.35,0)],flowPath:[new B.Vector3(-4.78,2.35,0),new B.Vector3(-2.72,2.35,0),new B.Vector3(-1.85,2.35,-.45),new B.Vector3(-1.85,1.8,-.65),new B.Vector3(-1.85,1.4,-.65)],mat:water},
+          {name:'savings main',path:[new B.Vector3(.27,2.35,0),new B.Vector3(2.98,2.35,0)],flowPath:[new B.Vector3(.27,2.35,0),new B.Vector3(2.98,2.35,0),new B.Vector3(3.45,2.35,-.45),new B.Vector3(3.65,1.8,-.65),new B.Vector3(3.65,1.42,-.65)],mat:water},
+          {name:'income to retirement',path:[new B.Vector3(-6,1.52,0),new B.Vector3(-6,-4.96,0),new B.Vector3(4.2,-4.96,0)],flowPath:[new B.Vector3(-6,1.75,-.45),new B.Vector3(-6,1.52,0),new B.Vector3(-6,-4.96,0),new B.Vector3(4.2,-4.96,0),new B.Vector3(4.2,-4.7,-.45)],mat:returnMat}
+        ];
+        let retirementStream=null, retirementStreamGlow=null, retirementStreamShimmer=null, retirementDirectionArrows=[];
+        const makeFlowArrow=(name,pos,rotationZ,axis,phase)=>{ const arrow=B.MeshBuilder.CreateCylinder(name,{diameterTop:0,diameterBottom:.36,height:.5,tessellation:4},scene); arrow.position=pos; arrow.rotation.z=rotationZ; arrow.material=material(name+' material',new B.Color3(.35,.9,1),.68,.28); arrow.metadata={axis,progress:phase}; return arrow; };
+        const mainStreams=[];
+        const mainFlows=mainPaths.flatMap(item=>{ const retirement=item.name==='income to retirement'; tube(item.name+' pipe',item.path,metal,.2); if(!retirement) mainStreams.push(addStream(item.name+' water',item.path,series[1].value)); if(retirement){ retirementStreamGlow=tube('retirement water glow',item.path,material('retirement water glow material',new B.Color3(.12,.55,1),.28,.55),.23); retirementStream=tube('retirement water stream',item.path,material('retirement water stream material',new B.Color3(.18,.72,1),.96,.72),.13); retirementStreamShimmer=particle('retirement stream shimmer',item.flowPath,material('retirement stream shimmer material',new B.Color3(.65,.92,1),.98,.95),.1,0); retirementStreamShimmer.progress=.12; retirementStreamShimmer.speedScale=.85; retirementDirectionArrows=[makeFlowArrow('retirement flow down arrow',new B.Vector3(-6,.6,-.28),Math.PI,'down',.1),makeFlowArrow('retirement flow arrow 1',new B.Vector3(-3.2,-4.96,-.28),-Math.PI/2,'right',.18),makeFlowArrow('retirement flow arrow 2',new B.Vector3(0,-4.96,-.28),-Math.PI/2,'right',.48),makeFlowArrow('retirement flow arrow 3',new B.Vector3(2.8,-4.96,-.28),-Math.PI/2,'right',.78)]; } const count=retirement?6:3; return Array.from({length:count},(_,i)=>{ const flow=particle(item.name+' flow '+(i+1),item.flowPath,item.mat,.2,0); flow.progress=(i/count+.04)%1; flow.route=retirement?'retirement':'main'; flow.slot=i; flow.speedScale=retirement?.85:1; return flow; }); });
+        let activeRetirementCount=0, retirementStreamActive=false;
+
+        const leakFallPath = [
+          new B.Vector3(-.12,1.22,-1.53), new B.Vector3(-.42,.78,-1.75),
+          new B.Vector3(.15,-.35,-2.08), new B.Vector3(.86,-5.06,-2.38)
+        ];
+        const spillColor = new B.Color3(.12,.56,.95); let leakSpillActive=false, activeLeakSpotId=null;
+        const leakSpillGlow = tube('ground leak glow',leakFallPath,material('ground leak glow material',spillColor,.28,.48),.27);
+        const leakSpillCore = tube('ground leak stream',leakFallPath,material('ground leak stream material',spillColor,.9,.55),.14);
+        const leakSpillFlows = Array.from({length:6},(_,i)=>{ const flow=particle('ground leak drop '+(i+1),leakFallPath,material('ground leak drop material '+(i+1),spillColor,.96,.5),.13,0); flow.progress=(i/6+.08)%1; flow.speed=.95; return flow; });
+        const leakPuddle = B.MeshBuilder.CreateCylinder('ground leak puddle',{diameter:2.25,height:.07,tessellation:32},scene);
+        leakPuddle.position = new B.Vector3(.86,-5.24,-2.38); leakPuddle.scaling.x=1.22; leakPuddle.scaling.z=.62; leakPuddle.material=material('ground leak puddle material',spillColor,.68,.32);
+        const leakRipple = B.MeshBuilder.CreateTorus('ground leak ripple',{diameter:1.45,thickness:.06,tessellation:32},scene);
+        leakRipple.position = new B.Vector3(.86,-5.18,-2.38); leakRipple.rotation.x=Math.PI/2; leakRipple.material=material('ground leak ripple material',spillColor,.58,.42);
+        const leakSplash = B.MeshBuilder.CreateSphere('ground leak splash',{diameter:.3,segments:16},scene);
+        leakSplash.position = new B.Vector3(.86,-5.1,-2.38); leakSplash.scaling.x=1.5; leakSplash.scaling.z=.65; leakSplash.material=material('ground leak splash material',spillColor,.8,.45);
+        const leakSpillOffset=new B.Vector3(0,0,0), leakFallPathFor=(offset)=>leakFallPath.map(point=>point.add(offset));
+        const leakSpotDefs={
+          insurance:{offset:new B.Vector3(-1.35,0,0),marker:new B.Vector3(-2.65,.96,-1.82),drop:new B.Vector3(-2.65,.18,-1.82),ring:new B.Vector3(-2.65,.02,-1.82)},
+          investments:{offset:new B.Vector3(-.15,0,.06),marker:new B.Vector3(-1.25,.78,-1.98),drop:new B.Vector3(-1.25,.1,-1.98),ring:new B.Vector3(-1.25,-.02,-1.98)},
+          purchase:{offset:new B.Vector3(.38,0,.02),marker:new B.Vector3(.72,.96,-1.82),drop:new B.Vector3(.72,.18,-1.82),ring:new B.Vector3(.72,.02,-1.82)},
+          planned:{offset:new B.Vector3(.55,0,.08),marker:new B.Vector3(1.12,.92,-1.78),drop:new B.Vector3(1.12,.12,-1.78),ring:new B.Vector3(1.12,-.02,-1.78)}
+        };
+        Object.values(leakSpotDefs).forEach(spot=>{ spot.fallPath=leakFallPathFor(spot.offset); });
+        const leakPuddleRecords = new Map();
+        const ensureLeakPuddle = (spotId,spot) => {
+          let record=leakPuddleRecords.get(spotId);
+          if(record) return record;
+          const mesh=spotId==='investments' ? leakPuddle : B.MeshBuilder.CreateCylinder('ground leak puddle '+spotId,{diameter:2.25,height:.07,tessellation:32},scene);
+          if(mesh!==leakPuddle) mesh.material=material('ground leak puddle material '+spotId,spillColor,.68,.32);
+          mesh.position.copyFrom(new B.Vector3(.86+spot.offset.x,-5.24,-2.38+spot.offset.z));
+          mesh.scaling.set(1.22*.42,.9,.62*.42); mesh.isVisible=false; mesh.isPickable=false;
+          record={mesh,level:0}; leakPuddleRecords.set(spotId,record); return record;
+        };
+        const leakSpillMeshes = [leakSpillGlow,leakSpillCore,leakSplash];
+        [...leakSpillMeshes,leakPuddle,leakRipple,...leakSpillFlows].forEach(mesh=>{ mesh.isVisible=false; mesh.isPickable=false; });
+        const ground=B.MeshBuilder.CreateGround('machine deck',{width:15,height:11},scene); ground.position.y=-5.35; ground.material=material('machine deck material',background.value,.72,.02);
+        const leakMarkerTexture=new B.DynamicTexture('active leak marker texture',{width:768,height:220},scene,true); leakMarkerTexture.hasAlpha=true; const leakMarkerContext=leakMarkerTexture.getContext(); const drawLeakMarker=(event)=>{ leakMarkerContext.clearRect(0,0,768,220); if(event){ leakMarkerContext.fillStyle=series[2].css; leakMarkerContext.globalAlpha=.92; leakMarkerContext.fillRect(0,0,768,220); leakMarkerContext.globalAlpha=1; leakMarkerContext.textAlign='center'; leakMarkerContext.textBaseline='middle'; leakMarkerContext.fillStyle=foreground.css; leakMarkerContext.strokeStyle=background.css; leakMarkerContext.lineJoin='round'; leakMarkerContext.lineWidth=12; leakMarkerContext.font='700 44px Arial'; leakMarkerContext.strokeText('LEAK DETECTED',384,72); leakMarkerContext.fillText('LEAK DETECTED',384,72); leakMarkerContext.font='700 31px Arial'; leakMarkerContext.lineWidth=9; const replayLabel=event.replay?'READ-ONLY REPLAY':'CLICK TO FIX'; leakMarkerContext.strokeText(replayLabel,384,154); leakMarkerContext.fillText(replayLabel,384,154); } leakMarkerTexture.update(); };
+        const leakMarkerMaterial=material('active leak marker material',card.value,.96,.3); leakMarkerMaterial.diffuseTexture=leakMarkerTexture; leakMarkerMaterial.opacityTexture=leakMarkerTexture; leakMarkerMaterial.emissiveTexture=leakMarkerTexture; leakMarkerMaterial.disableLighting=true;
+        const leakMarker=B.MeshBuilder.CreatePlane('active leak marker',{width:3.45,height:.99},scene); leakMarker.position=new B.Vector3(-1.25,.72,-1.75); leakMarker.billboardMode=B.Mesh.BILLBOARDMODE_ALL; leakMarker.material=leakMarkerMaterial;
+        const leakDrop=B.MeshBuilder.CreateSphere('active leak drop',{diameter:.24,segments:16},scene); leakDrop.position=new B.Vector3(-1.25,.1,-1.75); leakDrop.material=material('active leak drop material',series[2].value,.95,.3);
+        const leakRing=B.MeshBuilder.CreateTorus('active leak ring',{diameter:1.25,thickness:.08,tessellation:28},scene); leakRing.position=new B.Vector3(-1.25,-.02,-1.75); leakRing.rotation.x=Math.PI/2; leakRing.material=material('active leak ring material',series[2].value,.72,.15);
+        [leakMarker,leakDrop,leakRing].forEach(mesh=>{ mesh.isVisible=false; mesh.isPickable=true; }); leakMarker.actionManager=new B.ActionManager(scene); leakMarker.actionManager.registerAction(new B.ExecuteCodeAction(B.ActionManager.OnPickTrigger,()=>fixActiveLeak())); leakDrop.actionManager=leakMarker.actionManager; leakRing.actionManager=leakMarker.actionManager; drawLeakMarker(null);
+        const updateWater=(tank,ratio)=>{ const r=clamp(ratio), h=Math.max(.05,tank.height*r); tank.water.isVisible=r>.005; tank.water.scaling.y=h; tank.water.position.y=tank.baseY+h/2; };
+        scene.onBeforeRenderObservable.add(()=>{ if(!timelinePlaying) return; const dt=engine.getDeltaTime()/1000; [...Object.values(branches).flatMap(b=>b.flows),...mainFlows,...(retirementStreamShimmer?[retirementStreamShimmer]:[])].forEach(flow=>{ if(flow.mesh.isVisible){ if(flow.hold>0){ flow.hold-=dt; } else if(flow.progress<1){ flow.progress=Math.min(1,flow.progress+dt*flow.speed); if(flow.progress>=1) flow.hold=flow.endHold; } else { flow.progress=0; } flow.mesh.position.copyFrom(pointAt(flow.path,flow.progress)); } }); if(retirementStreamActive){ retirementDirectionArrows.forEach(arrow=>{ const meta=arrow.metadata; meta.progress=(meta.progress+dt*.12)%1; if(meta.axis==='down') arrow.position.y=1.2-meta.progress*5.8; else arrow.position.x=-5.4+meta.progress*9.3; arrow.scaling.y=.9+Math.sin(meta.progress*Math.PI*2)*.08; }); } if(leakMarker.isVisible){ const pulse=1+Math.sin(performance.now()/220)*.08; leakMarker.scaling.set(pulse,pulse,pulse); leakDrop.position.y=.1+Math.sin(performance.now()/180)*.08; const ringPulse=1+Math.sin(performance.now()/240)*.12; leakRing.scaling.set(ringPulse,ringPulse,1); } });
+        scene.onBeforeRenderObservable.add(()=>{ const dt=engine.getDeltaTime()/1000; if(timelinePlaying&&leakSpillActive&&activeLeakSpotId){ const activePuddle=leakPuddleRecords.get(activeLeakSpotId); if(activePuddle) activePuddle.level=Math.min(1,activePuddle.level+dt*.14); leakSpillFlows.forEach(flow=>{ if(flow.hold>0){ flow.hold-=dt; } else if(flow.progress<1){ flow.progress=Math.min(1,flow.progress+dt*flow.speed); if(flow.progress>=1) flow.hold=flow.endHold; } else { flow.progress=0; } flow.mesh.position.copyFrom(pointAt(flow.path,flow.progress)); }); } leakPuddleRecords.forEach(record=>{ const visible=record.level>0; record.mesh.isVisible=visible; if(!visible) return; const puddleScale=.42+record.level*1.28; record.mesh.scaling.x=1.22*puddleScale; record.mesh.scaling.z=.62*puddleScale; record.mesh.scaling.y=.9+Math.sin(performance.now()/310)*.08; }); leakRipple.isVisible=leakSpillActive&&Boolean(activeLeakSpotId); if(leakSpillActive){ const t=performance.now(); leakSplash.position.y=-5.1+Math.sin(t/170)*.06; } });
+        engine.runRenderLoop(()=>scene.render()); window.addEventListener('resize',()=>engine.resize());
+        return { resize(){ engine.resize(); }, setLeakMarker(event){ const show=Boolean(event), spotId=event?.id||null, spot=leakSpotDefs[spotId]||leakSpotDefs.investments; leakSpillActive=show; if(show){ activeLeakSpotId=spotId||'investments'; const activePuddle=ensureLeakPuddle(activeLeakSpotId,spot); activePuddle.level=Math.max(activePuddle.level,.18); leakMarker.position.copyFrom(spot.marker); leakDrop.position.copyFrom(spot.drop); leakRing.position.copyFrom(spot.ring); leakSpillOffset.copyFrom(spot.offset); leakSpillMeshes.forEach(mesh=>mesh.position.copyFrom(spot.offset)); leakRipple.position.copyFrom(new B.Vector3(.86+spot.offset.x,-5.18,-2.38+spot.offset.z)); leakSplash.position.copyFrom(new B.Vector3(.86+spot.offset.x,-5.1,-2.38+spot.offset.z)); leakSpillFlows.forEach(flow=>{ flow.path=spot.fallPath; }); } else { activeLeakSpotId=null; leakRipple.isVisible=false; } [leakMarker,leakDrop,leakRing].forEach(mesh=>mesh.isVisible=show); leakSpillMeshes.forEach(mesh=>mesh.isVisible=show); leakPuddleRecords.forEach(record=>{ record.mesh.isVisible=record.level>0; }); leakRipple.isVisible=show; leakSpillFlows.forEach(flow=>{ flow.mesh.isVisible=show; if(show&&flow.progress>=1) flow.progress=0; }); if(event) drawLeakMarker(event); }, resetLeakSpill(){ leakPuddleRecords.forEach(record=>{ if(record.mesh!==leakPuddle) record.mesh.dispose(); }); leakPuddleRecords.clear(); leakSpillActive=false; activeLeakSpotId=null; leakSpillOffset.set(0,0,0); [leakMarker,leakDrop,leakRing,...leakSpillMeshes,leakPuddle,leakRipple,...leakSpillFlows].forEach(mesh=>mesh.isVisible=false); drawLeakMarker(null); }, update(data){ Object.entries(data.tanks).forEach(([id,ratio])=>updateWater(tanks[id],ratio)); const incomeRatio=clamp(data.incomeRatio), incomeSpeed=.65+incomeRatio*2.2, retirementCount=Math.max(1,Math.min(6,Math.round(1+incomeRatio*5))), useContinuousFlow=incomeRatio>=.75, useRetirementStream=useContinuousFlow; mainStreams.forEach(stream=>{ stream.core.isVisible=useContinuousFlow; stream.glow.isVisible=useContinuousFlow; }); if(retirementStream) retirementStream.isVisible=useRetirementStream; if(retirementStreamGlow) retirementStreamGlow.isVisible=useRetirementStream; if(retirementStreamShimmer){ retirementStreamShimmer.isVisible=useRetirementStream; retirementStreamShimmer.speed=.85; } retirementDirectionArrows.forEach(arrow=>arrow.isVisible=useRetirementStream); if(retirementCount!==activeRetirementCount||useRetirementStream!==retirementStreamActive){ mainFlows.filter(flow=>flow.route==='retirement').forEach(flow=>{ const visible=!useRetirementStream&&flow.slot<retirementCount; flow.progress=visible?(flow.slot/retirementCount+.04)%1:0; flow.hold=0; }); activeRetirementCount=retirementCount; retirementStreamActive=useRetirementStream; } mainFlows.forEach(flow=>{ const isRetirement=flow.route==='retirement'; flow.speed=isRetirement?.85:incomeSpeed; flow.mesh.isVisible=!isRetirement||(!useRetirementStream&&flow.slot<retirementCount); }); Object.entries(data.branches).forEach(([id,info])=>{ const branch=branches[id]; if(!branch) return; const ratio=clamp(info.value/info.max), visible=info.enabled&&info.value>0; branch.stream.core.isVisible=visible&&useContinuousFlow; branch.stream.glow.isVisible=visible&&useContinuousFlow; branch.flows.forEach(flow=>{ flow.speed=.55+ratio*2.8+incomeRatio*.8; flow.mesh.isVisible=visible; }); }); } };
+      };
+      function render(shouldSave=true) {
+        const s = get(), plannedItemCost=Math.max(0,Number(s.plannedItemCost)||0), plannedItemName=s.plannedItemName||'planned item', plannedItemBucket=s.plannedItemBucket||'wants', activeAmount = id => s[id] * (s[id+'Enabled'] === false ? 0 : 1), spend = activeAmount('housing')+activeAmount('food')+activeAmount('transport')+activeAmount('fun')+activeAmount('health')+activeAmount('other'), taxRate = clamp(s.tax/100,0,0.6), taxMonthly = s.income*taxRate, afterTaxIncome = Math.max(0,s.income-taxMonthly), baseSavings = afterTaxIncome-spend;
+        const incomeRatio = Math.max(0, Math.min(1, (afterTaxIncome-1800)/(16000-1800)));
+        root.style.setProperty('--flow-duration', (2.4 - incomeRatio*1.9).toFixed(2)+'s');
+        const valveMaxima = {housing:5000, food:2500, transport:1800, fun:2000, health:1600, other:2000};
+        Object.entries(valveMaxima).forEach(([id,max])=>{ const enabled=s[id+'Enabled'] !== false, flow=$("flow-"+id), control=root.querySelector('[data-flow-control="'+id+'"]'), direct=$(id+'-number'), range=$(id); if (control) control.classList.toggle('flow-off',!enabled); if (direct) direct.disabled=!enabled; if (range) range.disabled=!enabled; if (flow) { const ratio=Math.max(0, Math.min(1, activeAmount(id)/max)); flow.style.animationDuration=(2.6-ratio*2.1).toFixed(2)+'s'; flow.style.opacity=enabled?'':'0'; flow.style.animationPlayState=enabled?'':'paused'; } });
+        [...spendData.map(d=>d[1]), 'income', 'age', 'retire'].forEach(id=>{ const direct=$(id+'-number'); const range=$(id); if (direct) direct.value=s[id]; if (range) { const min=Number(range.min), max=Number(range.max); range.value=Math.min(max, Math.max(min, s[id])); } });
+        const leakAnnual = (s.insurance?s.insuranceAmount:0)+(s.investments?s.investmentsAmount:0)+(s.purchase?s.purchaseAmount:0), leakMonthly = leakAnnual/12;
+        const netSavings = baseSavings-leakMonthly, years = Math.max(1,s.retire-s.age), months = years*12, startCash = 10000, growth=0.05/12;
+        const scheduleKey=months+'|'+[s.insurance,s.investments,s.purchase].map(Boolean).join('')+'|'+[s.insuranceAmount,s.investmentsAmount,s.purchaseAmount,plannedItemCost,plannedItemName,plannedItemBucket].join('|');
+        if(!simulationStarted){ leakSchedule=[]; leakScheduleKey=''; activeLeakId=null; fixedLeakIds=new Set(); } else if(scheduleKey!==leakScheduleKey){ leakSchedule=buildLeakSchedule(months,s); leakScheduleKey=scheduleKey; activeLeakId=null; fixedLeakIds=new Set(); }
+        const leakByMonth=new Map(leakSchedule.map(event=>[event.month,event]));
+        const balances=[], cashSeries=[], investedSeries=[]; let cash=startCash, invested=0, brokeAt=null, retirementDrawTotal=0, plannedRetirementDraw=0;
+        for(let m=0;m<=months;m++){ if(m>0){ const event=leakByMonth.get(m), spendableCashLeak=event?.amount||0, monthlySurplus=baseSavings, contribution=Math.max(0,(monthlySurplus-spendableCashLeak)*0.8); cash += monthlySurplus-spendableCashLeak-contribution; invested = invested*(1+growth)+contribution; if(cash<0 && invested>0){ const draw=Math.min(invested,-cash); invested-=draw; cash+=draw; retirementDrawTotal+=draw; if(event?.id==='planned') plannedRetirementDraw+=draw; } if(cash<0 && brokeAt===null) brokeAt=m; } cashSeries.push(Math.max(0,cash)); investedSeries.push(Math.max(0,invested)); balances.push(Math.max(0,cash)+Math.max(0,invested)); }
+        const retirementPot = balances[balances.length-1];
+        const desired = Math.max(s.goal,1);
+        timelineMonth=Math.max(0,Math.min(months,Math.round(Number(timelineMonth)||0))); timelineYear=timelineMonth/12;
+        const timelineCash=cashSeries[timelineMonth] ?? cashSeries[cashSeries.length-1], timelineInvested=investedSeries[timelineMonth] ?? investedSeries[investedSeries.length-1], timelineTotal=balances[timelineMonth] ?? retirementPot, timelineAtEnd=timelineMonth===months; if(simulationStarted&&!replayMode&&timelineAtEnd) simulationFinished=true;
+        const warnings = [];
+        if (baseSavings < 0) warnings.push('This scenario spends more than income and reaches a cash shortfall. Review the assumptions before using it as a plan.');
+        if (s.housing === 0 || s.food === 0 || s.health === 0) warnings.push('Check that housing, food, and health costs are included before relying on this result.');
+        if (s.tax === 0) warnings.push('Tax is set to 0%; confirm whether your income figure is already after tax.');
+        if (plannedItemCost > 0 && plannedRetirementDraw > 0) warnings.push(plannedItemName+' uses '+money(plannedRetirementDraw)+' from retirement reserve after spendable cash runs out.');
+        $('safety-warning').textContent=warnings.join(' '); $('safety-warning').hidden=warnings.length===0;
+        $('planned-item-status').textContent=plannedItemCost>0 ? (plannedRetirementDraw>0 ? plannedItemName+' uses '+money(plannedRetirementDraw)+' from retirement reserve after spendable cash runs out.' : plannedItemName+' costs '+money(plannedItemCost)+' and is charged from spendable cash first; retirement reserve is the backup.') : 'No planned item added.';
+        const needsSpend=activeAmount('housing')+activeAmount('food'), wantsSpend=activeAmount('transport')+activeAmount('fun'), bufferSpend=activeAmount('health')+activeAmount('other'), recurringSpend=Math.max(1,needsSpend+wantsSpend+bufferSpend), monthProgress=months?((timelineMonth%12)/12):0, horizonProgress=months?timelineMonth/months:0, payCycle=timelineMonth===0?.82:.3+.52*(1-monthProgress), spendCycle=timelineMonth===0?.12:.15+.7*horizonProgress+.15*monthProgress, cashCapacity=Math.max(...cashSeries,1), savingsCapacity=Math.max(...investedSeries,1), availabilityFactor=.55+.45*clamp(timelineCash/cashCapacity), incomeWater=clamp(payCycle), spendableWater=clamp(timelineCash/cashCapacity), savingsWater=clamp(timelineInvested/savingsCapacity), retirementWater=clamp(timelineTotal/desired), needsWater=clamp(needsSpend/recurringSpend*(.2+.8*spendCycle)*1.15*availabilityFactor), wantsWater=clamp(wantsSpend/recurringSpend*(.2+.8*spendCycle)*1.15*availabilityFactor), bufferWater=clamp(bufferSpend/recurringSpend*(.2+.8*spendCycle)*1.15*availabilityFactor);
+        setTankWater('water-income',48,112,69,148,incomeWater);
+        setTankWater('water-spend',230,385,140,218,spendableWater);
+        setTankWater('water-savings',455,575,82,169,savingsWater);
+        setTankWater('water-retirement',440,590,369,448,retirementWater);
+        setTankWater('water-needs',74,156,404,447,needsWater);
+        setTankWater('water-wants',174,256,404,447,wantsWater);
+        setTankWater('water-buffer',274,356,404,447,bufferWater);
+        setSurfaceHighlight(0,48,112,69,148,incomeWater); setSurfaceHighlight(1,230,385,140,218,spendableWater); setSurfaceHighlight(2,455,575,82,169,savingsWater); setSurfaceHighlight(3,440,590,369,448,retirementWater);
+        $('savings-value').textContent=(netSavings<0?'-':'')+money(netSavings); $('savings-value').className='metric-value '+(netSavings<0?'bad':'good');
+        $('disposable-value').textContent=(baseSavings<0?'-':'')+money(baseSavings); $('disposable-value').className='metric-value '+(baseSavings<0?'bad':'');
+        $('retirement-value').textContent=compactMoney(retirementPot, true); $('svg-income').textContent=compactMoney(afterTaxIncome); $('svg-spend').textContent=compactMoney(timelineCash); $('svg-save').textContent=(netSavings<0?'-':'')+compactMoney(netSavings); $('svg-leaks').textContent=compactMoney(leakAnnual+plannedItemCost);
+        ['insurance','investments','purchase'].forEach(id=>{ $('leak-'+id).style.opacity=s[id]?'1':'.12'; });
+        $('status-dot').className='status-dot '+(baseSavings<0||brokeAt?'danger':''); $('status-text').textContent=brokeAt?'Money runs out':retirementDrawTotal>0?'Retirement reserve backstop':'Machine running';
+        const msg = brokeAt ? 'This scenario reaches '+money(0)+' around month '+brokeAt+'. Review the assumptions and keep essential expenses and a cash buffer covered.' : retirementDrawTotal>0 ? 'Spendable cash ran out at least once; '+money(retirementDrawTotal)+' was drawn from retirement reserve. Verify assumptions before acting.' : 'At this pace, the model projects '+compactMoney(retirementPot, true)+' by age '+s.retire+'. Verify assumptions before acting.'; $('machine-message').textContent=msg;
+        const maxB=Math.max(...balances,desired,100000), x0=32,x1=608,yTop=535,yBottom=595;
+        $('balance-line').setAttribute('d',drawPath(balances,x0,x1,yTop,yBottom,maxB));
+        const area=drawPath(balances,x0,x1,yTop,yBottom,maxB)+' L '+x1+' '+yBottom+' L '+x0+' '+yBottom+' Z'; $('balance-area').setAttribute('d',area);
+        const zeroY=yBottom; $('zero-line').setAttribute('y1',zeroY); $('zero-line').setAttribute('y2',zeroY); $('svg-balance').textContent=compactMoney(retirementPot);
+        $('retirement-copy').innerHTML = brokeAt ? '<strong>Cash shortfall in this scenario.</strong> Review inputs and keep essentials covered before increasing savings.' : '<strong>'+Math.round(retirementPot/desired*100)+'% of your target.</strong> This is an estimate; verify it with trusted guidance before making investment decisions.';
+        const timelineProgress=months ? timelineMonth/months : 0, timelinePosition=Math.max(0,Math.min(100,timelineProgress*100)), timelineYearIndex=Math.floor(timelineMonth/12), timelineInLeakWindow=leakSchedule.some(event=>Math.abs(event.month-timelineMonth)<=6), selectedTimelineEvent=leakSchedule.find(event=>event.month===timelineMonth); $('timeline-start').textContent='Age '+s.age; $('timeline-end').textContent='Age '+s.retire; $('timeline-position').textContent=timelineAtEnd?'Age '+s.retire+' - retirement year':'Age '+(s.age+timelineYearIndex)+' - month '+timelineMonth+' of '+months; $('timeline-year-title').textContent='Age '+(s.age+timelineYearIndex); $('timeline-year-caption').textContent=timelineAtEnd?'Retirement year':selectedTimelineEvent?'Leak: '+selectedTimelineEvent.label:timelineInLeakWindow?'Leak window - month '+timelineMonth:'Year '+timelineYearIndex+' - month '+timelineMonth+' of '+months; $('timeline-timecode').textContent=selectedTimelineEvent?'Month '+timelineMonth+' · '+selectedTimelineEvent.label:timelineInLeakWindow?'Leak window - month '+timelineMonth:'Month '+timelineMonth+' / '+months; const timelineTrack=$('timeline-track'); if(timelineTrack){ timelineTrack.setAttribute('aria-valuemax',months); timelineTrack.setAttribute('aria-valuenow',timelineMonth); timelineTrack.setAttribute('aria-valuetext',selectedTimelineEvent?'Month '+timelineMonth+', '+selectedTimelineEvent.label:'Age '+(s.age+timelineYearIndex)+', month '+timelineMonth+' of '+months); } const timelineProgressEl=$('timeline-progress'), timelinePlayhead=$('timeline-playhead'); if(timelineProgressEl) timelineProgressEl.style.width=timelinePosition+'%'; if(timelinePlayhead) timelinePlayhead.style.left=timelinePosition+'%'; updateTimelineScrubPreview(); root.querySelectorAll('.timeline-event-marker').forEach(marker=>{ const event=leakSchedule[Number(marker.dataset.eventIndex)], month=event?.month||0; marker.hidden=!event; marker.style.left=Math.min(100,month/months*100)+'%'; }); root.querySelectorAll('.timeline-events [data-event-index]').forEach(row=>{ const event=leakSchedule[Number(row.dataset.eventIndex)], icon=row.querySelector('i'); row.hidden=!event; if(event&&row.lastChild){ row.lastChild.textContent='Month '+event.month+' - '+event.label; } if(icon) icon.setAttribute('aria-label',event?event.label:''); }); updateModelLeak(); updateTimelinePlaybackUI();
+        $('timeline-stat-heading').textContent=timelineAtEnd?'Retirement totals':'Total reserve'; $('timeline-total').textContent=money(timelineTotal); $('timeline-cash').textContent=money(timelineCash); $('timeline-invested').textContent=money(timelineInvested); $('timeline-goal').textContent=Math.round(timelineTotal/desired*100)+'%';
+        $('timeline-final').hidden=!timelineAtEnd; $('timeline-final').textContent=timelineAtEnd?'At age '+s.retire+': '+money(timelineTotal)+' total reserve, '+money(timelineInvested)+' invested, '+money(timelineCash)+' cash buffer, '+Math.round(timelineTotal/desired*100)+'% of goal.':'';
+        const endScreen=$('simulation-end-screen'), summaryToggle=$('timeline-summary-toggle'); if(endScreen){ if(!timelineAtEnd) endScreenClosed=false; endScreen.hidden=!timelineAtEnd||endScreenClosed; if(summaryToggle){ summaryToggle.hidden=!timelineAtEnd; summaryToggle.textContent=endScreenClosed?'View summary':'Hide summary'; summaryToggle.setAttribute('aria-expanded',timelineAtEnd&&!endScreenClosed?'true':'false'); } if(timelineAtEnd){ const signedMoney=value=>(value<0?'-':'')+money(value), monthlyRetirement=Math.max(0,netSavings*.8), irregularReserve=Math.max(0,leakMonthly), goalGap=Math.max(0,desired-retirementPot), plannedSummary=plannedItemCost>0?[['Planned item',plannedItemName+' · '+money(plannedItemCost)],['Retirement backstop',plannedRetirementDraw?money(plannedRetirementDraw):'Not needed']]:[]; $('end-reserve').textContent=money(timelineTotal); $('end-cash').textContent=money(timelineCash); $('end-invested').textContent=money(timelineInvested); $('end-goal').textContent=Math.round(timelineTotal/desired*100)+'%'; $('end-screen-copy').textContent=brokeAt?'This scenario runs out of cash around month '+brokeAt+'. Adjust the levers before treating this as a workable plan.':goalGap?'This scenario ends '+money(goalGap)+' short of the target. Consider changing the monthly levers or timeline, then rerun it.':'Under these assumptions, the model reaches the target by age '+s.retire+'. Review the assumptions before relying on that result.'; $('end-plan-list').innerHTML=[['Take-home income',money(afterTaxIncome)+'/month'],['Selected spending',money(spend)+'/month'],['Available after spending',signedMoney(baseSavings)+'/month'],['Illustrative retirement contribution',money(monthlyRetirement)+'/month'],['Irregular-event reserve',money(irregularReserve)+'/month'],['Target gap',goalGap?money(goalGap):'Goal met in model'],...plannedSummary].map(([label,value])=>'<div class="end-plan-row"><span>'+label+'</span><strong>'+value+'</strong></div>').join(''); } }
+        const budget=[['Tax',taxMonthly],['Housing',activeAmount('housing')],['Food',activeAmount('food')],['Transport',activeAmount('transport')],['Fun',activeAmount('fun')],['Health',activeAmount('health')],['Other',activeAmount('other')],['Savings',Math.max(0,netSavings)],...(plannedItemCost>0?[['Planned '+plannedItemName,plannedItemCost]]:[])]; const maxBudget=Math.max(...budget.map(d=>d[1]),1);
+        $('budget-list').innerHTML=budget.map(([label,val])=>'<div class="budget-row"><span>'+label+'</span><span class="track"><span class="bar" style="width:'+Math.round(val/maxBudget*100)+'%"></span></span><span class="amt">'+money(val)+'</span></div>').join('');
+        if (babylonMachine) babylonMachine.update({incomeRatio:incomeWater,leakActive:s.insurance||s.investments||s.purchase||plannedItemCost>0,activeLeak:leakSchedule.find(event=>event.id===activeLeakId)||null,tanks:{income:incomeWater,spend:spendableWater,savings:savingsWater,needs:needsWater,wants:wantsWater,buffer:bufferWater,retirement:retirementWater},branches:{housing:{value:activeAmount('housing'),max:5000,enabled:true},food:{value:activeAmount('food'),max:2500,enabled:true},transport:{value:activeAmount('transport'),max:1800,enabled:s.transportEnabled},fun:{value:activeAmount('fun'),max:2000,enabled:s.funEnabled},health:{value:activeAmount('health'),max:1600,enabled:true},other:{value:activeAmount('other'),max:2000,enabled:s.otherEnabled}}});
+        if (shouldSave) save(s);
+      }
+      root.querySelectorAll('input[type="range"]').forEach(el=>el.addEventListener('input',()=>{ if(el.id==='timeline'){ timelineYear=Number(el.value)||0; render(false); return; } const direct=$(el.id+'-number'); if (direct) direct.value=el.value; render(); }));
+      root.querySelectorAll('input[type="checkbox"]').forEach(el=>el.addEventListener('input',render));
+      root.querySelectorAll('input[type="number"]').forEach(el=>el.addEventListener('change',()=>{ if(el.id==='income-number'){ commitIncomeEdit(); return; } render(); }));
+      $('planned-item-name').addEventListener('change',render); $('planned-item-cost').addEventListener('change',render); $('planned-item-bucket').addEventListener('change',render);
+      $('welcome-start').addEventListener('click',()=>setStage('survey'));
+      $('welcome-tutorial').addEventListener('click',()=>setStage('tutorial'));
+      $('tutorial-back').addEventListener('click',()=>setStage(simulationStarted?'simulation':'welcome'));
+      $('tutorial-demo-play').addEventListener('click',tutorialDemoToggle);
+      $('tutorial-demo-step').addEventListener('click',tutorialDemoAdvance);
+      $('tutorial-demo-reset').addEventListener('click',tutorialDemoReset);
+      $('survey-back').addEventListener('click',()=>setStage('welcome'));
+      $('ai-helper-form').addEventListener('submit',askMoneyHelper);
+      const modelLeakMarker=$('svg-leak-marker'); if(modelLeakMarker){ modelLeakMarker.addEventListener('click',fixActiveLeak); modelLeakMarker.addEventListener('keydown',event=>{ if(event.key==='Enter'||event.key===' '){ event.preventDefault(); fixActiveLeak(); } }); }
+      $('timeline-pause').addEventListener('click',toggleTimelinePause);
+       $('timeline-replay').addEventListener('click',toggleReplay);
+      $('timeline-summary-toggle').addEventListener('click',()=>{ endScreenClosed=!endScreenClosed; render(false); });
+      $('end-screen-close').addEventListener('click',()=>{ endScreenClosed=true; render(false); });
+      const endScreenDragHandle=$('simulation-end-screen')?.querySelector('[data-drag-handle="true"]'); if(endScreenDragHandle){ endScreenDragHandle.addEventListener('pointerdown',beginEndScreenDrag); endScreenDragHandle.addEventListener('pointermove',moveEndScreenDrag); endScreenDragHandle.addEventListener('pointerup',endEndScreenDrag); endScreenDragHandle.addEventListener('pointercancel',endEndScreenDrag); }
+      root.querySelectorAll('.timeline-speed').forEach(button=>button.addEventListener('click',()=>setTimelineSpeed(button.dataset.speed)));
+       const timelineTrack=$('timeline-track'); if(timelineTrack){ timelineTrack.addEventListener('pointerdown',beginTimelineScrub); timelineTrack.addEventListener('pointermove',moveTimelineScrub); timelineTrack.addEventListener('pointerup',endTimelineScrub); timelineTrack.addEventListener('pointercancel',endTimelineScrub); timelineTrack.addEventListener('keydown',moveTimelineByKey); }
+      const startMoneyMachine = (event) => { event.preventDefault(); const income=Number($('start-income').value), goal=Number($('start-goal').value), age=Number($('start-age').value), retire=Number($('start-retire').value); if(!Number.isFinite(income)||income<0||!Number.isFinite(goal)||goal<=0||!Number.isFinite(age)||age<0||age>100||!Number.isFinite(retire)||retire<=age||retire>100){ $('start-error').textContent='Enter valid income and goal values, plus a current age and a retirement age greater than your current age.'; $('start-error').hidden=false; return false; } $('start-error').hidden=true; $('income-number').value=income; $('goal-number').value=goal; $('age-number').value=age; $('retire-number').value=retire; incomeEditCount=0; committedIncome=income; updateIncomeEditStatus(); stopTimelinePlayback(); timelineSpeed=1; timelineYear=0; timelineMonth=0; timelineHasStarted=false; simulationFinished=false; replayMode=false; activeLeakId=null; fixedLeakIds=new Set(); endScreenClosed=false; resetEndScreenPosition(); if(babylonMachine&&babylonMachine.resetLeakSpill) babylonMachine.resetLeakSpill(); leakSchedule=[]; leakScheduleKey=''; simulationStarted=true; setStarted(true); render(); updateTimelinePlaybackUI(); return false; };
+      window.startMoneyMachine=startMoneyMachine;
+      $('reset').addEventListener('click',()=>{ stopTimelinePlayback(); timelineSpeed=1; timelineYear=0; timelineMonth=0; timelineHasStarted=false; simulationFinished=false; replayMode=false; activeLeakId=null; fixedLeakIds=new Set(); endScreenClosed=false; resetEndScreenPosition(); incomeEditCount=0; committedIncome=initial.income; if(babylonMachine&&babylonMachine.resetLeakSpill) babylonMachine.resetLeakSpill(); leakSchedule=[]; leakScheduleKey=''; applyState(initial); updateIncomeEditStatus(); setStarted(false); save(get()); });
+      try { babylonMachine=createBabylonMachine(); } catch (error) { console.warn('Babylon.js scene unavailable; using the 2D fallback.',error); babylonMachine=null; }
+      load(); tutorialDemoRender();
+    })();
+  </script>
+</div>
