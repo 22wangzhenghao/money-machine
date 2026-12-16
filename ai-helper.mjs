@@ -117,7 +117,11 @@ export async function handleAiHelper(request, ip) {
   }
 
   const context = body?.context && typeof body.context === 'object' ? body.context : {};
-  const userInput = `User question:\n${question}\n\nCurrent simulator context (use as background only):\n${JSON.stringify(context).slice(0, 7000)}`;
+  const requestType = body?.requestType === 'saving-tips-estimate' ? 'saving-tips-estimate' : 'general';
+  const requestGuidance = requestType === 'saving-tips-estimate'
+    ? '\nThis is a saving-tips request. Give a few practical options, label each one as an estimate, state the assumption behind it, and avoid presenting any amount or outcome as guaranteed.\n'
+    : '';
+  const userInput = `User question:\n${question}${requestGuidance}\n\nCurrent simulator context (use as background only):\n${JSON.stringify(context).slice(0, 7000)}`;
 
   try {
     const model = process.env.OPENAI_MODEL || 'gpt-5.6-luna';
